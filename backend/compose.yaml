@@ -1,0 +1,22 @@
+services:
+  web:
+    build: .
+    ports:
+      - 8000:8000
+
+  db:
+    image: postgres
+    restart: always
+    shm_size: 128mb
+    environment:
+      POSTGRES_PASSWORD: example
+    volumes:
+      - ./postgres-data:${BACKEND_DATA_DIR}/postgresql/data
+
+  adminer:
+    image: adminer
+    restart: always
+    ports:
+      - 8080:8080
+volumes:
+  postgres-data:
