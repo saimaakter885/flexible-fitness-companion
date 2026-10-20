@@ -3,15 +3,20 @@ services:
     build: .
     ports:
       - 8000:8000
+    volumes:
+      - ../data/exercises_prepared.json:/app/exercises_prepared.json:ro
+      
 
   db:
-    image: postgres
+    image: postgres:18
     restart: always
     shm_size: 128mb
     environment:
+      POSTGRES_DB: fitness_db
+      POSTGRES_USER: fitness_user
       POSTGRES_PASSWORD: example
     volumes:
-      - ./postgres-data:${BACKEND_DATA_DIR}/postgresql/data
+      - postgres-data:/var/lib/postgresql
 
   adminer:
     image: adminer

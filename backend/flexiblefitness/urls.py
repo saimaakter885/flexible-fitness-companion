@@ -16,7 +16,9 @@ Including another URLconf
 """
 from django.contrib import admin
 from django.urls import path
+from exercises.views import exercise_list
 
 urlpatterns = [
     path('admin/', admin.site.urls),
+    path("api/exercises/", exercise_list, name="exercise_list"),
 ]
