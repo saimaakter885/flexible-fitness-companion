@@ -8,6 +8,7 @@ dependencies = [
     "django>=6.1.2",
     "gunicorn>=26.2.0",
     "psycopg[binary]>=3.2",
+    "django-cors-headers",
 ]
 
 [project.scripts]
