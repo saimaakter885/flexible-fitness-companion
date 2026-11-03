@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { router } from 'expo-router';
 import { getExercises } from '@/services/api';
 import type { Exercise } from '@/types/exercise';
@@ -8,6 +8,9 @@ export default function ExploreScreen() {
   const [exercises, setExercises] = useState<Exercise[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [searchQuery, setSearchQuery] = useState('');
+  const [selectedLevel, setSelectedLevel] = useState('all');
+  const [selectedCategory, setSelectedCategory] = useState('all');
 
   useEffect(() => {
   async function loadExercises() {
@@ -23,6 +26,28 @@ export default function ExploreScreen() {
 
   loadExercises();
   }, []);
+
+  const categories = [
+  'all',
+  ...Array.from(new Set(exercises.map((exercise) => exercise.category)))
+    .filter(Boolean)
+    .sort(),
+];
+
+  const filteredExercises = exercises.filter((exercise) => {
+  const matchesSearch = exercise.name
+    .toLowerCase()
+    .includes(searchQuery.trim().toLowerCase());
+
+  const matchesLevel =
+  selectedLevel === 'all' || exercise.level === selectedLevel;
+
+  const matchesCategory =
+  selectedCategory === 'all' ||
+  exercise.category === selectedCategory;
+
+  return matchesSearch && matchesLevel && matchesCategory;
+});
 
   if (loading) {
     return (
@@ -48,8 +73,63 @@ export default function ExploreScreen() {
         Exercises loaded from our Django backend
       </Text>
 
-      <FlatList
-        data={exercises}
+      <TextInput
+  style={styles.searchInput}
+  placeholder="Search exercises..."
+  value={searchQuery}
+  onChangeText={setSearchQuery}
+  autoCapitalize="none"
+/>
+<View style={styles.filterRow}>
+  {['all', 'beginner', 'intermediate', 'expert'].map((level) => (
+    <Pressable
+      key={level}
+      onPress={() => setSelectedLevel(level)}
+      style={[
+        styles.filterButton,
+        selectedLevel === level && styles.activeFilter,
+      ]}
+    >
+      <Text
+        style={[
+          styles.filterText,
+          selectedLevel === level && styles.activeFilterText,
+        ]}
+      >
+        {level === 'all'
+          ? 'All Levels'
+          : level.charAt(0).toUpperCase() + level.slice(1)}
+      </Text>
+    </Pressable>
+  ))}
+</View>
+
+<Text style={styles.filterLabel}>Category</Text>
+
+<View style={styles.filterRow}>
+  {categories.map((category) => (
+    <Pressable
+      key={category}
+      onPress={() => setSelectedCategory(category)}
+      style={[
+        styles.filterButton,
+        selectedCategory === category && styles.activeFilter,
+      ]}
+    >
+      <Text
+        style={[
+          styles.filterText,
+          selectedCategory === category && styles.activeFilterText,
+        ]}
+      >
+        {category === 'all' ? 'All Categories' : category}
+      </Text>
+    </Pressable>
+  ))}
+</View>
+
+<FlatList
+  data={filteredExercises}
         keyExtractor={(item) => item.id.toString()}
         renderItem={({ item }) => (
           <Pressable
@@ -97,6 +177,17 @@ const styles = StyleSheet.create({
     color: '#666',
     marginBottom: 20,
   },
+
+  searchInput: {
+  borderWidth: 1,
+  borderColor: '#ccc',
+  borderRadius: 8,
+  padding: 12,
+  fontSize: 16,
+  marginBottom: 16,
+  backgroundColor: '#fff',
+},
+
   card: {
     padding: 15,
     marginBottom: 12,
@@ -108,6 +199,37 @@ const styles = StyleSheet.create({
     fontWeight: 'bold',
     marginBottom: 6,
   },
+
+    filterRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
+    marginBottom: 16,
+  },
+  filterButton: {
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    borderRadius: 8,
+    backgroundColor: '#f2f2f2',
+  },
+  activeFilter: {
+    backgroundColor: '#2563eb',
+  },
+  filterText: {
+    fontSize: 14,
+    color: '#333',
+  },
+  activeFilterText: {
+    color: '#fff',
+    fontWeight: 'bold',
+  },
+
+  filterLabel: {
+  fontSize: 16,
+  fontWeight: 'bold',
+  marginBottom: 8,
+},
+
 });
 
 
