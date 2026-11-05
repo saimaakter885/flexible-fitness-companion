@@ -1,4 +1,4 @@
-import { Link } from 'expo-router';
+import { Link, router, type Href } from 'expo-router';
 import { useState } from 'react';
 import {
   KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View,
@@ -39,6 +39,7 @@ export default function SignupScreen() {
       return;
     }
     setSuccessMessage('Your account details are valid!');
+    router.replace('/schedule' as Href);
   }
 
   return (
