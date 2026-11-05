@@ -1,4 +1,4 @@
-import { router, Stack, type Href } from 'expo-router';
+import { router, Stack, type Href, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import {
   KeyboardAvoidingView,
@@ -15,7 +15,7 @@ import { TimeInput } from '@/components/schedule/time-input';
 import { useSchedule } from '@/context/schedule-context';
 import { WEEKDAYS, type Weekday } from '@/types/schedule';
 import { timeToMinutes } from '@/utils/schedule';
-import { toStoredTime, type TimePeriod } from '@/utils/schedule-time';
+import { fromStoredTime, toStoredTime, type TimePeriod } from '@/utils/schedule-time';
 
 type FormErrors = {
   name?: string;
@@ -25,14 +25,19 @@ type FormErrors = {
 };
 
 export default function NewActivityScreen() {
-  const { addActivity, selectedDay, setSelectedDay } = useSchedule();
-  const [name, setName] = useState('');
-  const [weekdays, setWeekdays] = useState<Weekday[]>([selectedDay]);
-  const [startTime, setStartTime] = useState('');
-  const [startPeriod, setStartPeriod] = useState<TimePeriod>('AM');
-  const [endTime, setEndTime] = useState('');
-  const [endPeriod, setEndPeriod] = useState<TimePeriod>('AM');
+  const { id } = useLocalSearchParams<{ id?: string }>();
+  const { activities, addActivity, selectedDay, setSelectedDay, updateActivity } = useSchedule();
+  const editingActivity = id ? activities.find((activity) => activity.id === id) : undefined;
+  const initialStart = editingActivity ? fromStoredTime(editingActivity.startTime) : null;
+  const initialEnd = editingActivity ? fromStoredTime(editingActivity.endTime) : null;
+  const [name, setName] = useState(editingActivity?.name ?? '');
+  const [weekdays, setWeekdays] = useState<Weekday[]>(editingActivity?.weekdays ?? [selectedDay]);
+  const [startTime, setStartTime] = useState(initialStart?.value ?? '');
+  const [startPeriod, setStartPeriod] = useState<TimePeriod>(initialStart?.period ?? 'AM');
+  const [endTime, setEndTime] = useState(initialEnd?.value ?? '');
+  const [endPeriod, setEndPeriod] = useState<TimePeriod>(initialEnd?.period ?? 'AM');
   const [errors, setErrors] = useState<FormErrors>({});
+  const isEditing = Boolean(editingActivity);
 
   function toggleWeekday(day: Weekday) {
     setWeekdays((current) =>
@@ -59,7 +64,12 @@ export default function NewActivityScreen() {
     setErrors(nextErrors);
     if (Object.keys(nextErrors).length > 0) return;
 
-    addActivity({ name: trimmedName, weekdays, startTime: storedStart!, endTime: storedEnd! });
+    const activity = { name: trimmedName, weekdays, startTime: storedStart!, endTime: storedEnd! };
+    if (editingActivity) {
+      updateActivity(editingActivity.id, activity);
+    } else {
+      addActivity(activity);
+    }
     if (!weekdays.includes(selectedDay)) setSelectedDay(weekdays[0]);
     router.replace('/schedule' as Href);
   }
@@ -68,11 +78,13 @@ export default function NewActivityScreen() {
     <KeyboardAvoidingView
       style={styles.screen}
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-      <Stack.Screen options={{ title: 'Add Activity' }} />
+      <Stack.Screen options={{ title: isEditing ? 'Edit Activity' : 'Add Activity' }} />
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-        <Text style={styles.heading}>Add an activity</Text>
+        <Text style={styles.heading}>{isEditing ? 'Edit activity' : 'Add an activity'}</Text>
         <Text style={styles.subheading}>
-          Add recurring commitments. Overlapping activities are allowed.
+          {isEditing
+            ? 'Update this recurring commitment. Overlapping activities are allowed.'
+            : 'Add recurring commitments. Overlapping activities are allowed.'}
         </Text>
 
         <FieldLabel>Activity name</FieldLabel>
@@ -139,7 +151,9 @@ export default function NewActivityScreen() {
         />
 
         <Pressable style={styles.saveButton} onPress={handleSave}>
-          <Text style={styles.saveButtonText}>Save Activity</Text>
+          <Text style={styles.saveButtonText}>
+            {isEditing ? 'Update Activity' : 'Save Activity'}
+          </Text>
         </Pressable>
       </ScrollView>
     </KeyboardAvoidingView>

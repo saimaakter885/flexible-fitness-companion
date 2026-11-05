@@ -1,4 +1,5 @@
 import { router, type Href } from 'expo-router';
+import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { useSchedule } from '@/context/schedule-context';
@@ -6,7 +7,8 @@ import { WEEKDAYS } from '@/types/schedule';
 import { formatTime, sortActivitiesByStartTime } from '@/utils/schedule';
 
 export function ScheduleScreen() {
-  const { activities, selectedDay, setSelectedDay } = useSchedule();
+  const { activities, deleteActivity, selectedDay, setSelectedDay } = useSchedule();
+  const [pendingDeleteId, setPendingDeleteId] = useState<string | null>(null);
   const selectedActivities = sortActivitiesByStartTime(
     activities.filter((activity) => activity.weekdays.includes(selectedDay)),
   );
@@ -86,6 +88,41 @@ export function ScheduleScreen() {
                 <Text style={styles.activityTime}>
                   {formatTime(activity.startTime)} – {formatTime(activity.endTime)}
                 </Text>
+                {pendingDeleteId === activity.id ? (
+                  <View style={styles.confirmation}>
+                    <Text style={styles.confirmationText}>Delete this activity?</Text>
+                    <View style={styles.actionRow}>
+                      <Pressable
+                        style={styles.cancelButton}
+                        onPress={() => setPendingDeleteId(null)}>
+                        <Text style={styles.cancelButtonText}>Cancel</Text>
+                      </Pressable>
+                      <Pressable
+                        style={styles.deleteConfirmButton}
+                        onPress={() => {
+                          deleteActivity(activity.id);
+                          setPendingDeleteId(null);
+                        }}>
+                        <Text style={styles.deleteConfirmText}>Delete</Text>
+                      </Pressable>
+                    </View>
+                  </View>
+                ) : (
+                  <View style={styles.actionRow}>
+                    <Pressable
+                      style={styles.editButton}
+                      onPress={() =>
+                        router.push(`/activity/new?id=${encodeURIComponent(activity.id)}` as Href)
+                      }>
+                      <Text style={styles.editButtonText}>Edit</Text>
+                    </Pressable>
+                    <Pressable
+                      style={styles.deleteButton}
+                      onPress={() => setPendingDeleteId(activity.id)}>
+                      <Text style={styles.deleteButtonText}>Delete</Text>
+                    </Pressable>
+                  </View>
+                )}
               </View>
             </View>
           ))}
@@ -150,9 +187,30 @@ const styles = StyleSheet.create({
     backgroundColor: '#fff', borderRadius: 14, flexDirection: 'row', minHeight: 76, overflow: 'hidden',
   },
   timeRail: { backgroundColor: '#4f8bc9', width: 5 },
-  activityDetails: { justifyContent: 'center', paddingHorizontal: 16, paddingVertical: 14 },
+  activityDetails: { flex: 1, justifyContent: 'center', paddingHorizontal: 16, paddingVertical: 14 },
   activityName: { color: '#17212b', fontSize: 17, fontWeight: '700' },
   activityTime: { color: '#66727d', fontSize: 14, marginTop: 5 },
+  actionRow: { flexDirection: 'row', gap: 10, marginTop: 12 },
+  editButton: {
+    borderColor: '#2563a6', borderRadius: 8, borderWidth: 1, paddingHorizontal: 14,
+    paddingVertical: 8,
+  },
+  editButtonText: { color: '#2563a6', fontSize: 13, fontWeight: '700' },
+  deleteButton: {
+    borderColor: '#b42318', borderRadius: 8, borderWidth: 1, paddingHorizontal: 14,
+    paddingVertical: 8,
+  },
+  deleteButtonText: { color: '#b42318', fontSize: 13, fontWeight: '700' },
+  confirmation: { marginTop: 12 },
+  confirmationText: { color: '#7a271a', fontSize: 14, fontWeight: '700' },
+  cancelButton: {
+    backgroundColor: '#e7ebf0', borderRadius: 8, paddingHorizontal: 14, paddingVertical: 8,
+  },
+  cancelButtonText: { color: '#44515d', fontSize: 13, fontWeight: '700' },
+  deleteConfirmButton: {
+    backgroundColor: '#b42318', borderRadius: 8, paddingHorizontal: 14, paddingVertical: 8,
+  },
+  deleteConfirmText: { color: '#fff', fontSize: 13, fontWeight: '700' },
   workoutCard: { backgroundColor: '#e9f1fa', borderRadius: 18, marginTop: 24, padding: 20 },
   workoutTitle: { color: '#17212b', fontSize: 18, fontWeight: '800' },
   workoutBody: { color: '#66727d', lineHeight: 20, marginTop: 6 },

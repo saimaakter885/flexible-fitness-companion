@@ -7,7 +7,9 @@ type ScheduleContextValue = {
   activities: ScheduleActivity[];
   selectedDay: Weekday;
   addActivity: (activity: Omit<ScheduleActivity, 'id'>) => void;
+  deleteActivity: (id: string) => void;
   setSelectedDay: (day: Weekday) => void;
+  updateActivity: (id: string, activity: Omit<ScheduleActivity, 'id'>) => void;
 };
 
 const ScheduleContext = createContext<ScheduleContextValue | null>(null);
@@ -26,7 +28,15 @@ export function ScheduleProvider({ children }: PropsWithChildren) {
           { ...activity, id: `${Date.now()}-${Math.random().toString(36).slice(2)}` },
         ]);
       },
+      deleteActivity: (id: string) => {
+        setActivities((current) => current.filter((activity) => activity.id !== id));
+      },
       setSelectedDay,
+      updateActivity: (id: string, activity: Omit<ScheduleActivity, 'id'>) => {
+        setActivities((current) =>
+          current.map((item) => (item.id === id ? { ...activity, id } : item)),
+        );
+      },
     }),
     [activities, selectedDay],
   );

@@ -16,3 +16,14 @@ export function toStoredTime(value: string, period: TimePeriod) {
 
   return `${String(hour24).padStart(2, '0')}:${minutes}`;
 }
+
+export function fromStoredTime(value: string): { period: TimePeriod; value: string } {
+  const [storedHour, minutes] = value.split(':').map(Number);
+  const period: TimePeriod = storedHour >= 12 ? 'PM' : 'AM';
+  const displayHour = storedHour % 12 || 12;
+
+  return {
+    period,
+    value: `${displayHour}:${String(minutes).padStart(2, '0')}`,
+  };
+}
