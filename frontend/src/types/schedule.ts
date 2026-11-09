@@ -1,0 +1,19 @@
+export const WEEKDAYS = [
+  'Monday',
+  'Tuesday',
+  'Wednesday',
+  'Thursday',
+  'Friday',
+  'Saturday',
+  'Sunday',
+] as const;
+
+export type Weekday = (typeof WEEKDAYS)[number];
+
+export type ScheduleActivity = {
+  id: string;
+  name: string;
+  weekdays: Weekday[];
+  startTime: string;
+  endTime: string;
+};
