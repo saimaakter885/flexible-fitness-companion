@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { router } from 'expo-router';
 import { getExercises } from '@/services/api';
@@ -11,6 +12,44 @@ export default function ExploreScreen() {
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedLevel, setSelectedLevel] = useState('all');
   const [selectedCategory, setSelectedCategory] = useState('all');
+  const [favorites, setFavorites] = useState<number[]>([]);
+  const [showFavoritesOnly, setShowFavoritesOnly] = useState(false);
+  const [favoritesLoaded, setFavoritesLoaded] = useState(false);
+
+useEffect(() => {
+  async function loadFavorites() {
+    try {
+      const savedFavorites = await AsyncStorage.getItem('favoriteExercises');
+
+      if (savedFavorites !== null) {
+        setFavorites(JSON.parse(savedFavorites));
+      }
+    } catch (error) {
+      console.error('Error loading favorites:', error);
+    } finally {
+      setFavoritesLoaded(true);
+    }
+  }
+
+  loadFavorites();
+}, []);
+
+useEffect(() => {
+  if (!favoritesLoaded) return;
+
+  async function saveFavorites() {
+    try {
+      await AsyncStorage.setItem(
+        'favoriteExercises',
+        JSON.stringify(favorites)
+      );
+    } catch (error) {
+      console.error('Error saving favorites:', error);
+    }
+  }
+
+  saveFavorites();
+}, [favorites, favoritesLoaded]);
 
   useEffect(() => {
   async function loadExercises() {
@@ -33,7 +72,13 @@ export default function ExploreScreen() {
     .filter(Boolean)
     .sort(),
 ];
-
+  const toggleFavorite = (id: number) => {
+  setFavorites((current) =>
+    current.includes(id)
+      ? current.filter((favoriteId) => favoriteId !== id)
+      : [...current, id]
+  );
+};
   const filteredExercises = exercises.filter((exercise) => {
   const matchesSearch = exercise.name
     .toLowerCase()
@@ -46,7 +91,10 @@ export default function ExploreScreen() {
   selectedCategory === 'all' ||
   exercise.category === selectedCategory;
 
-  return matchesSearch && matchesLevel && matchesCategory;
+  const matchesFavorites =
+  !showFavoritesOnly || favorites.includes(exercise.id);
+
+  return matchesSearch && matchesLevel && matchesCategory && matchesFavorites;  
 });
 
   if (loading) {
@@ -128,6 +176,24 @@ export default function ExploreScreen() {
   ))}
 </View>
 
+<Pressable
+  onPress={() => setShowFavoritesOnly(!showFavoritesOnly)}
+  style={[
+    styles.filterButton,
+    { marginBottom: 16 },
+    showFavoritesOnly && styles.activeFilter,
+  ]}
+>
+  <Text
+    style={[
+      styles.filterText,
+      showFavoritesOnly && styles.activeFilterText,
+    ]}
+  >
+    {showFavoritesOnly ? '★ Showing Favorites' : '☆ Show Favorites Only'}
+  </Text>
+</Pressable>
+
 <FlatList
   data={filteredExercises}
         keyExtractor={(item) => item.id.toString()}
@@ -144,6 +210,18 @@ export default function ExploreScreen() {
                   })
               }
           >
+            <Pressable
+  onPress={(event) => {
+    event.stopPropagation();
+    toggleFavorite(item.id);
+  }}
+  style={{ alignSelf: 'flex-end', padding: 8 }}
+>
+  <Text style={{ fontSize: 26 }}>
+    {favorites.includes(item.id) ? '★' : '☆'}
+  </Text>
+</Pressable>
+
             <Text style={styles.name}>{item.name}</Text>
             <Text>Level: {item.level}</Text>
             <Text>Category: {item.category}</Text>
