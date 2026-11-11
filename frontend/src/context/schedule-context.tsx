@@ -1,7 +1,8 @@
-import { createContext, type PropsWithChildren, useContext, useMemo, useState } from 'react';
+import { createContext, type PropsWithChildren, useContext, useEffect, useMemo, useState } from 'react';
 
 import type { ScheduleActivity, Weekday } from '@/types/schedule';
 import { getTodayWeekday } from '@/utils/schedule';
+import { getSchedules, createSchedule, updateSchedule, deleteSchedule } from '@/services/api';
 
 type ScheduleContextValue = {
   activities: ScheduleActivity[];
@@ -17,24 +18,29 @@ const ScheduleContext = createContext<ScheduleContextValue | null>(null);
 export function ScheduleProvider({ children }: PropsWithChildren) {
   const [activities, setActivities] = useState<ScheduleActivity[]>([]);
   const [selectedDay, setSelectedDay] = useState<Weekday>(() => getTodayWeekday());
+  useEffect(() => {
+    getSchedules()
+      .then(setActivities)
+      .catch((error) => console.error('Failed to load schedules:', error));
+  }, []);
 
   const value = useMemo(
     () => ({
       activities,
       selectedDay,
-      addActivity: (activity: Omit<ScheduleActivity, 'id'>) => {
-        setActivities((current) => [
-          ...current,
-          { ...activity, id: `${Date.now()}-${Math.random().toString(36).slice(2)}` },
-        ]);
+      addActivity: async (activity: Omit<ScheduleActivity, 'id'>) => {
+        const saved = await createSchedule(activity);
+        setActivities((current) => [...current, saved]);
       },
-      deleteActivity: (id: string) => {
+      deleteActivity: async (id: string) => {
+        await deleteSchedule(id);
         setActivities((current) => current.filter((activity) => activity.id !== id));
       },
       setSelectedDay,
-      updateActivity: (id: string, activity: Omit<ScheduleActivity, 'id'>) => {
+      updateActivity: async (id: string, activity: Omit<ScheduleActivity, 'id'>) => {
+        const saved = await updateSchedule(id, activity);
         setActivities((current) =>
-          current.map((item) => (item.id === id ? { ...activity, id } : item)),
+          current.map((item) => (item.id === id ? saved : item)),
         );
       },
     }),

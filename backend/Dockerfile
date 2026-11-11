@@ -35,6 +35,7 @@ WORKDIR /app
 # Copy the pre-built virtual environment and application source code.
 COPY --from=builder /app/.venv /app/.venv
 COPY . .
+RUN python manage.py collectstatic --noinput
 
 EXPOSE 8000
 
