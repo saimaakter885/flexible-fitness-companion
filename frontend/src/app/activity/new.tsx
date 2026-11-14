@@ -1,5 +1,6 @@
 import { router, Stack, type Href, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
+
 import {
   Alert,
   KeyboardAvoidingView,
@@ -15,8 +16,28 @@ import {
 import { TimeInput } from '@/components/schedule/time-input';
 import { useSchedule } from '@/context/schedule-context';
 import { WEEKDAYS, type Weekday } from '@/types/schedule';
-import { timeToMinutes } from '@/utils/schedule';
+import { findScheduleConflicts, timeToMinutes } from '@/utils/schedule';
 import { fromStoredTime, toStoredTime, type TimePeriod } from '@/utils/schedule-time';
+
+function confirmScheduleConflict(message: string): Promise<boolean> {
+  if (Platform.OS === 'web') {
+    return Promise.resolve(window.confirm(message));
+  }
+
+  return new Promise((resolve) => {
+    Alert.alert('Schedule Conflict', message, [
+      {
+        text: 'Cancel',
+        style: 'cancel',
+        onPress: () => resolve(false),
+      },
+      {
+        text: 'Save Anyway',
+        onPress: () => resolve(true),
+      },
+    ], { cancelable: false });
+  });
+}
 
 type FormErrors = {
   name?: string;
@@ -64,6 +85,24 @@ export default function NewActivityScreen() {
 
     setErrors(nextErrors);
     if (Object.keys(nextErrors).length > 0) return;
+
+    const conflicts = findScheduleConflicts(
+  activities,
+  weekdays,
+  storedStart!,
+  storedEnd!,
+  editingActivity?.id
+);
+
+if (conflicts.length > 0) {
+  const conflictNames = conflicts.map((activity) => activity.name).join(', ');
+
+  const confirmed = await confirmScheduleConflict(
+  `This activity overlaps with: ${conflictNames}\n\nDo you want to save anyway?`
+);
+
+  if (!confirmed) return;
+}
 
     const activity = { name: trimmedName, weekdays, startTime: storedStart!, endTime: storedEnd! };
     try {
