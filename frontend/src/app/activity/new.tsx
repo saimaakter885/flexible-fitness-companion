@@ -1,6 +1,7 @@
 import { router, Stack, type Href, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import {
+  Alert,
   KeyboardAvoidingView,
   Platform,
   Pressable,
@@ -46,7 +47,7 @@ export default function NewActivityScreen() {
     setErrors((current) => ({ ...current, weekdays: undefined }));
   }
 
-  function handleSave() {
+  async function handleSave() {
     const nextErrors: FormErrors = {};
     const trimmedName = name.trim();
     const storedStart = toStoredTime(startTime, startPeriod);
@@ -65,13 +66,19 @@ export default function NewActivityScreen() {
     if (Object.keys(nextErrors).length > 0) return;
 
     const activity = { name: trimmedName, weekdays, startTime: storedStart!, endTime: storedEnd! };
-    if (editingActivity) {
-      updateActivity(editingActivity.id, activity);
-    } else {
-      addActivity(activity);
+    try {
+      if (editingActivity) {
+        await updateActivity(editingActivity.id, activity);
+      } else {
+        await addActivity(activity);
+      }
+
+      if (!weekdays.includes(selectedDay)) setSelectedDay(weekdays[0]);
+      router.replace('/schedule' as Href);
+    } catch (error) {
+      console.error('Failed to save activity:', error);
+      Alert.alert('Error', 'Could not save activity. Please try again.');
     }
-    if (!weekdays.includes(selectedDay)) setSelectedDay(weekdays[0]);
-    router.replace('/schedule' as Href);
   }
 
   return (

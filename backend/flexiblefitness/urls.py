@@ -19,6 +19,11 @@ from django.urls import path, include
 from exercises.views import ListExercisesView
 from knox import views as knox_views
 from api_auth.views import LoginView, UserRegisterView
+from rest_framework.routers import DefaultRouter
+from schedules.views import ScheduleActivityViewSet
+
+router = DefaultRouter()
+router.register(r"schedules", ScheduleActivityViewSet)
 
 urlpatterns = [
     path('admin/', admin.site.urls),
@@ -26,5 +31,6 @@ urlpatterns = [
     path('api/login/', LoginView.as_view(), name='user_login'),
     path('api/logout/', knox_views.LogoutView.as_view(), name='user_logout'),
     path('api/logoutall/', knox_views.LogoutAllView.as_view(), name='user_logoutall'),
-    path('api/register/', UserRegisterView.as_view(), name='user_register')
+    path('api/register/', UserRegisterView.as_view(), name='user_register'),
+    path("api/", include(router.urls)),
 ]

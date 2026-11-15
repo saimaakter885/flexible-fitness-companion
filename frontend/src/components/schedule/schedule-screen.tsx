@@ -99,9 +99,13 @@ export function ScheduleScreen() {
                       </Pressable>
                       <Pressable
                         style={styles.deleteConfirmButton}
-                        onPress={() => {
-                          deleteActivity(activity.id);
-                          setPendingDeleteId(null);
+                        onPress={async () => {
+                          try {
+                            await deleteActivity(activity.id);
+                            setPendingDeleteId(null);
+                          } catch (error) {
+                            console.error('Failed to delete activity:', error);
+                          }
                         }}>
                         <Text style={styles.deleteConfirmText}>Delete</Text>
                       </Pressable>
