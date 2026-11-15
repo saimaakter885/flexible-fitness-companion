@@ -9,7 +9,8 @@ dependencies = [
     "gunicorn>=26.2.0",
     "psycopg[binary]>=3.2",
     "django-cors-headers",
-    "djangorestframework",
+    "djangorestframework>=3.18.3",
+    "django-rest-knox>=5.1.1",
     "whitenoise>=6.12.0",
 ]
 
@@ -19,5 +20,9 @@ backend = "flexiblefitness:main"
 [build-system]
 requires = ["uv_build>=0.12.19,<0.13.0"]
 build-backend = "uv_build"
+
+[tool.uv.build-backend]
+module-root = "."
+module-name = "flexiblefitness"
 [tool.uv]
 package = false
