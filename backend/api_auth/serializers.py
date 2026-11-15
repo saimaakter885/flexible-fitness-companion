@@ -6,6 +6,7 @@ class UserSerializer(serializers.HyperlinkedModelSerializer):
     class Meta:
         model = User
         fields = ["username", "password"]
+        extra_kwargs = {"password": {"write_only": True}}
     
     def validate(self, attrs):
         # TODO additional validation of password requirements
