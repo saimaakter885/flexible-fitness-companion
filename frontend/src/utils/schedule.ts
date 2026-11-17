@@ -28,3 +28,28 @@ export function formatTime(value: string) {
   const displayHours = hours % 12 || 12;
   return `${displayHours}:${String(minutes).padStart(2, '0')} ${period}`;
 }
+
+export function findScheduleConflicts(
+  activities: ScheduleActivity[],
+  weekdays: Weekday[],
+  startTime: string,
+  endTime: string,
+  excludeId?: string
+): ScheduleActivity[] {
+  const newStart = timeToMinutes(startTime);
+  const newEnd = timeToMinutes(endTime);
+
+  return activities.filter((activity) => {
+    if (activity.id === excludeId) return false;
+
+    const sharesDay = activity.weekdays.some((day) =>
+      weekdays.includes(day)
+    );
+
+    const overlaps =
+      newStart < timeToMinutes(activity.endTime) &&
+      newEnd > timeToMinutes(activity.startTime);
+
+    return sharesDay && overlaps;
+  });
+}
