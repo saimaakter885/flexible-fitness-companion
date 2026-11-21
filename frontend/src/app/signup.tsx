@@ -3,6 +3,7 @@ import { useState } from 'react';
 import {
   KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View,
 } from 'react-native';
+import { registerUser } from '@/services/api';
 
 export default function SignupScreen() {
   const [fullName, setFullName] = useState('');
@@ -15,8 +16,11 @@ export default function SignupScreen() {
     fullName: '', email: '', password: '', confirmPassword: '',
   });
   const [successMessage, setSuccessMessage] = useState('');
+  const [isLoading, setIsLoading] = useState(false);
+  
+  async function handleCreateAccount() {
+    if (isLoading) return;
 
-  function handleCreateAccount() {
     const newErrors = { fullName: '', email: '', password: '', confirmPassword: '' };
 
     if (!fullName.trim()) newErrors.fullName = 'Full name is required.';
@@ -34,12 +38,22 @@ export default function SignupScreen() {
     }
 
     setErrors(newErrors);
-    if (Object.values(newErrors).some(Boolean)) {
-      setSuccessMessage('');
-      return;
+    setSuccessMessage('');
+    if (Object.values(newErrors).some(Boolean)) return;
+
+    setIsLoading(true);
+    try {
+      await registerUser(fullName.trim(), email.trim(), password, confirmPassword);
+      setSuccessMessage('Account created successfully!');
+      router.replace('/login');
+    } catch (error) {
+      setErrors((current) => ({
+        ...current,
+        email: error instanceof Error ? error.message : 'Registration failed.',
+      }));
+    } finally {
+      setIsLoading(false);
     }
-    setSuccessMessage('Your account details are valid!');
-    router.replace('/schedule' as Href);
   }
 
   return (
@@ -113,8 +127,14 @@ export default function SignupScreen() {
           />
 
           {successMessage ? <Text style={styles.successText}>{successMessage}</Text> : null}
-          <Pressable style={styles.button} onPress={handleCreateAccount}>
-            <Text style={styles.buttonText}>Sign Up</Text>
+          <Pressable
+            style={styles.button}
+            onPress={handleCreateAccount}
+            disabled={isLoading}
+          >
+            <Text style={styles.buttonText}>
+              {isLoading ? 'Creating Account...' : 'Sign Up'}
+            </Text>
           </Pressable>
           <Link href="/login" asChild>
             <Pressable style={styles.navigationLink}>

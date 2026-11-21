@@ -19,6 +19,12 @@ export function ScheduleProvider({ children }: PropsWithChildren) {
   const [activities, setActivities] = useState<ScheduleActivity[]>([]);
   const [selectedDay, setSelectedDay] = useState<Weekday>(() => getTodayWeekday());
   useEffect(() => {
+    const token = localStorage.getItem('authToken');
+
+    if (!token) {
+      setActivities([]);
+      return;
+    }
     getSchedules()
       .then(setActivities)
       .catch((error) => console.error('Failed to load schedules:', error));
