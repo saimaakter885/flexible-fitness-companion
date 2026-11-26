@@ -41,7 +41,11 @@ function toApi(activity: ScheduleData) {
 }
 
 export async function getSchedules(): Promise<ScheduleActivity[]> {
-  const response = await fetch(`${API_BASE_URL}/schedules/`);
+  const token = localStorage.getItem('authToken');
+  const response = await fetch(`${API_BASE_URL}/schedules/`, {
+    headers: token ? { Authorization: `Token ${token}` } : {},
+  });
+
   if (!response.ok) {
     throw new Error('Failed to load schedules');
   }
@@ -51,9 +55,13 @@ export async function getSchedules(): Promise<ScheduleActivity[]> {
 }
 
 export async function createSchedule(activity: ScheduleData) {
+  const token = localStorage.getItem('authToken');
   const response = await fetch(`${API_BASE_URL}/schedules/`, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: {
+      'Content-Type': 'application/json',
+      ...(token ? { Authorization: `Token ${token}` } : {}),
+    },
     body: JSON.stringify(toApi(activity)),
   });
 
@@ -65,9 +73,13 @@ export async function createSchedule(activity: ScheduleData) {
 }
 
 export async function updateSchedule(id: string, activity: ScheduleData) {
+  const token = localStorage.getItem('authToken');
   const response = await fetch(`${API_BASE_URL}/schedules/${id}/`, {
     method: 'PATCH',
-    headers: {'Content-Type': 'application/json'},
+    headers: {
+      'Content-Type': 'application/json',
+      ...(token ? { Authorization: `Token ${token}` } : {}),
+    },
     body: JSON.stringify(toApi(activity)),
   });
 
@@ -79,11 +91,58 @@ export async function updateSchedule(id: string, activity: ScheduleData) {
 }
 
 export async function deleteSchedule(id: string) {
+  const token = localStorage.getItem('authToken');
   const response = await fetch(`${API_BASE_URL}/schedules/${id}/`, {
     method: 'DELETE',
+    headers: token ? { Authorization: `Token ${token}` } : {},
   });
 
   if (!response.ok) {
     throw new Error('Failed to delete schedule');
   }
+}
+
+export async function registerUser(
+  fullName: string,
+  email: string,
+  password: string,
+  confirmPassword: string
+) {
+  const response = await fetch(`${API_BASE_URL}/register/`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({
+      full_name: fullName,
+      email: email,
+      password: password,
+      confirm_password: confirmPassword,
+    }),
+  });
+
+  if (!response.ok) {
+    const error = await response.json();
+    throw new Error(JSON.stringify(error));
+  }
+  return response.json();
+}
+
+export async function loginUser(email: string, password: string) {
+  const response = await fetch(`${API_BASE_URL}/login/`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({
+      email: email,
+      password: password,
+    }),
+  });
+
+  if (!response.ok) {
+    const error = await response.json();
+    throw new Error(JSON.stringify(error));
+  }
+  return response.json();
 }

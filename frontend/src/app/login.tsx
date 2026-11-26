@@ -3,6 +3,7 @@ import { useState } from 'react';
 import {
   KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View,
 } from 'react-native';
+import { loginUser } from '@/services/api';
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -12,25 +13,39 @@ export default function LoginScreen() {
   const [showPassword, setShowPassword] = useState(false);
   const [errors, setErrors] = useState({ email: '', password: '' });
   const [successMessage, setSuccessMessage] = useState('');
+  const [isLoading, setIsLoading] = useState(false);
 
-  function handleLogin() {
-    const trimmedEmail = email.trim();
-    const newErrors = { email: '', password: '' };
+  async function handleLogin() {
+  if (isLoading) return;
+  const trimmedEmail = email.trim();
+  const newErrors = { email: '', password: '' };
 
-    if (!trimmedEmail) newErrors.email = 'Email is required.';
-    else if (!EMAIL_PATTERN.test(trimmedEmail)) {
-      newErrors.email = 'Please enter a valid email address.';
-    }
-    if (!password) newErrors.password = 'Password is required.';
-
-    setErrors(newErrors);
-    if (newErrors.email || newErrors.password) {
-      setSuccessMessage('');
-      return;
-    }
-    setSuccessMessage('Your login details are valid!');
-    router.replace('/schedule' as Href);
+  if (!trimmedEmail) newErrors.email = 'Email is required.';
+  else if (!EMAIL_PATTERN.test(trimmedEmail)) {
+    newErrors.email = 'Please enter a valid email address.';
   }
+  if (!password) newErrors.password = 'Password is required.';
+
+  setErrors(newErrors);
+  setSuccessMessage('');
+  if (newErrors.email || newErrors.password) return;
+
+  setIsLoading(true);
+  try {
+    const result = await loginUser(trimmedEmail, password);
+    if (!result.token) throw new Error('No authentication token received.');
+    localStorage.setItem('authToken', result.token);
+    setSuccessMessage('Login successful!');
+    router.replace('/schedule' as Href);
+  } catch (error) {
+    setErrors((current) => ({
+      ...current,
+      password: error instanceof Error ? error.message : 'Login failed.',
+    }));
+  } finally {
+    setIsLoading(false);
+  }
+}
 
   return (
     <KeyboardAvoidingView
