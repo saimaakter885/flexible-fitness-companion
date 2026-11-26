@@ -2,13 +2,18 @@ import type { ScheduleActivity } from '@/types/schedule';
 import type { Exercise } from '@/types/exercise';
 
 const API_BASE_URL = 'http://localhost:8000/api';
-export async function getExercises(): Promise<Exercise[]> {
-    const response = await fetch(`${API_BASE_URL}/exercises/`);
 
-    if (!response.ok) {
+export async function getExercises(): Promise<Exercise[]> {
+  const token = localStorage.getItem('authToken');
+  const response = await fetch(`${API_BASE_URL}/exercises/`, {
+    headers: token ? { Authorization: `Token ${token}` } : {},
+  });
+
+  if (!response.ok) {
     throw new Error(`Failed to load exercises: ${response.status}`);
-    }
-    return response.json() as Promise<Exercise[]>;
+  }
+
+  return response.json() as Promise<Exercise[]>;
 }
 
 type ScheduleData = Omit<ScheduleActivity, 'id'>;
