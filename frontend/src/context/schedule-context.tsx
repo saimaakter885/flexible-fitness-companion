@@ -7,10 +7,10 @@ import { getSchedules, createSchedule, updateSchedule, deleteSchedule } from '@/
 type ScheduleContextValue = {
   activities: ScheduleActivity[];
   selectedDay: Weekday;
-  addActivity: (activity: Omit<ScheduleActivity, 'id'>) => void;
-  deleteActivity: (id: string) => void;
+  addActivity: (activity: Omit<ScheduleActivity, 'id'>) => Promise<void>;
+  deleteActivity: (id: string) => Promise<void>;
   setSelectedDay: (day: Weekday) => void;
-  updateActivity: (id: string, activity: Omit<ScheduleActivity, 'id'>) => void;
+  updateActivity: (id: string, activity: Omit<ScheduleActivity, 'id'>) => Promise<void>;
 };
 
 const ScheduleContext = createContext<ScheduleContextValue | null>(null);
@@ -27,7 +27,7 @@ export function ScheduleProvider({ children }: PropsWithChildren) {
     }
     getSchedules()
       .then(setActivities)
-      .catch((error) => console.error('Failed to load schedules:', error));
+      .catch(() => console.warn('Schedule API unavailable; using frontend-only schedule state.'));
   }, []);
 
   const value = useMemo(
@@ -35,19 +35,43 @@ export function ScheduleProvider({ children }: PropsWithChildren) {
       activities,
       selectedDay,
       addActivity: async (activity: Omit<ScheduleActivity, 'id'>) => {
-        const saved = await createSchedule(activity);
-        setActivities((current) => [...current, saved]);
+        try {
+          const saved = await createSchedule(activity);
+          setActivities((current) => [...current, saved]);
+        } catch {
+          const localActivity = {
+            ...activity,
+            id: `local-${Date.now()}-${Math.random().toString(36).slice(2)}`,
+          };
+          setActivities((current) => [...current, localActivity]);
+        }
       },
       deleteActivity: async (id: string) => {
-        await deleteSchedule(id);
+        if (!id.startsWith('local-')) {
+          try {
+            await deleteSchedule(id);
+          } catch {
+            console.warn('Schedule API unavailable; deleting from frontend-only state.');
+          }
+        }
         setActivities((current) => current.filter((activity) => activity.id !== id));
       },
       setSelectedDay,
       updateActivity: async (id: string, activity: Omit<ScheduleActivity, 'id'>) => {
-        const saved = await updateSchedule(id, activity);
-        setActivities((current) =>
-          current.map((item) => (item.id === id ? saved : item)),
-        );
+        if (!id.startsWith('local-')) {
+          try {
+            const saved = await updateSchedule(id, activity);
+            setActivities((current) =>
+              current.map((item) => (item.id === id ? saved : item)),
+            );
+            return;
+          } catch {
+            console.warn('Schedule API unavailable; updating frontend-only state.');
+          }
+        }
+        setActivities((current) => current.map((item) =>
+          item.id === id ? { ...activity, id } : item,
+        ));
       },
     }),
     [activities, selectedDay],

@@ -4,6 +4,7 @@ import { Pressable, Text, useColorScheme } from 'react-native';
 
 import { AnimatedSplashOverlay } from '@/components/animated-icon';
 import { ScheduleProvider } from '@/context/schedule-context';
+import { WorkoutProvider } from '@/context/workout-context';
 
 SplashScreen.preventAutoHideAsync();
 
@@ -12,13 +13,20 @@ export default function TabLayout() {
   return (
     <ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
       <ScheduleProvider>
-        <AnimatedSplashOverlay />
-        <Stack>
+        <WorkoutProvider>
+          <AnimatedSplashOverlay />
+          <Stack>
           <Stack.Screen
             name="schedule"
             options={{ title: 'My Schedule', headerBackVisible: false }}
           />
           <Stack.Screen name="activity/new" options={{ title: 'Add Activity' }} />
+          <Stack.Screen name="explore" options={{ title: 'Exercise Library' }} />
+          <Stack.Screen name="exercise/[id]" options={{ title: 'Exercise Details' }} />
+          <Stack.Screen name="workout/preferences" options={{ title: 'Workout Preferences' }} />
+          <Stack.Screen name="workout/preview" options={{ title: 'Workout Preview' }} />
+          <Stack.Screen name="workout/details/[id]" options={{ title: 'Workout Details' }} />
+          <Stack.Screen name="workout/exercise/[id]" options={{ title: 'Exercise Details' }} />
           <Stack.Screen
             name="signup"
             options={{
@@ -45,7 +53,8 @@ export default function TabLayout() {
               ),
             }}
           />
-        </Stack>
+          </Stack>
+        </WorkoutProvider>
       </ScheduleProvider>
     </ThemeProvider>
   );
