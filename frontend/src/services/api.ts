@@ -1,18 +1,27 @@
 import type { ScheduleActivity } from '@/types/schedule';
+import type { Exercise } from '@/types/exercise';
 
 const API_BASE_URL = 'http://localhost:8000/api';
-export async function getExercises() {
+export async function getExercises(): Promise<Exercise[]> {
     const response = await fetch(`${API_BASE_URL}/exercises/`);
 
     if (!response.ok) {
     throw new Error(`Failed to load exercises: ${response.status}`);
     }
-    return response.json();
+    return response.json() as Promise<Exercise[]>;
 }
 
 type ScheduleData = Omit<ScheduleActivity, 'id'>;
 
-function fromApi(item: any): ScheduleActivity {
+interface ApiScheduleActivity {
+  id: number | string;
+  name: string;
+  weekdays: ScheduleActivity['weekdays'];
+  start_time: string;
+  end_time: string;
+}
+
+function fromApi(item: ApiScheduleActivity): ScheduleActivity {
   return {
     id: String(item.id),
     name: item.name,
@@ -40,7 +49,8 @@ export async function getSchedules(): Promise<ScheduleActivity[]> {
   if (!response.ok) {
     throw new Error('Failed to load schedules');
   }
-  const data = await response.json();
+
+  const data = await response.json() as ApiScheduleActivity[];
   return data.map(fromApi);
 }
 

@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { router } from 'expo-router';
-import { getExercises } from '@/services/api';
+import { getWorkoutExercises } from '@/services/workout-exercises';
 import type { Exercise } from '@/types/exercise';
 
 export default function ExploreScreen() {
@@ -54,10 +54,10 @@ useEffect(() => {
   useEffect(() => {
   async function loadExercises() {
     try {
-      const data = await getExercises();
+      const data = await getWorkoutExercises();
       setExercises(data);
-    } catch (err) {
-      setError('Could not load exercises from the backend.');
+    } catch {
+      setError('Could not load the exercise library.');
     } finally {
       setLoading(false);
     }
@@ -309,6 +309,5 @@ const styles = StyleSheet.create({
 },
 
 });
-
 
 

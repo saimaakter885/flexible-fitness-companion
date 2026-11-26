@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Stack, useLocalSearchParams } from 'expo-router';
-import { getExercises } from '@/services/api';
+import { getWorkoutExercises } from '@/services/workout-exercises';
 import type { Exercise } from '@/types/exercise';
 
 export default function ExerciseDetailsScreen() {
@@ -19,7 +19,7 @@ export default function ExerciseDetailsScreen() {
         setExercise(null);
 
         try {
-            const data: Exercise[] = await getExercises();
+            const data: Exercise[] = await getWorkoutExercises();
             const selected = data.find((item) => item.id === Number(id));
 
             if (!active) return;
@@ -29,9 +29,9 @@ export default function ExerciseDetailsScreen() {
             } else {
                 setError('Exercise not found.');
             }
-        } catch (err) {
+        } catch {
             if (active) {
-                setError('Could not load exercise from the backend.');
+                setError('Could not load the exercise details.');
             }
         } finally {
             if (active) {

@@ -3,16 +3,21 @@ import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { useSchedule } from '@/context/schedule-context';
+import { useWorkout } from '@/context/workout-context';
 import { WEEKDAYS } from '@/types/schedule';
 import { formatTime, sortActivitiesByStartTime } from '@/utils/schedule';
 
 export function ScheduleScreen() {
   const { activities, deleteActivity, selectedDay, setSelectedDay } = useSchedule();
+  const { acceptedWorkouts, preview, setGenerationDay } = useWorkout();
   const [pendingDeleteId, setPendingDeleteId] = useState<string | null>(null);
   const selectedActivities = sortActivitiesByStartTime(
     activities.filter((activity) => activity.weekdays.includes(selectedDay)),
   );
-  const scheduleIsEmpty = activities.length === 0;
+  const selectedWorkouts = acceptedWorkouts.filter((workout) => workout.day === selectedDay);
+  const previewForDay = preview?.slot.day === selectedDay ? preview : null;
+  const selectedItemCount = selectedActivities.length + selectedWorkouts.length;
+  const scheduleIsEmpty = activities.length === 0 && acceptedWorkouts.length === 0;
 
   return (
     <ScrollView
@@ -50,7 +55,7 @@ export function ScheduleScreen() {
         <View>
           <Text style={styles.sectionTitle}>{selectedDay}</Text>
           <Text style={styles.activityCount}>
-            {selectedActivities.length} {selectedActivities.length === 1 ? 'activity' : 'activities'}
+            {selectedItemCount} {selectedItemCount === 1 ? 'activity' : 'activities'}
           </Text>
         </View>
         {!scheduleIsEmpty ? (
@@ -74,7 +79,7 @@ export function ScheduleScreen() {
             <Text style={styles.primaryButtonText}>Build My Schedule</Text>
           </Pressable>
         </View>
-      ) : selectedActivities.length === 0 ? (
+      ) : selectedItemCount === 0 ? (
         <View style={styles.dayEmptyCard}>
           <Text style={styles.dayEmptyText}>No activities scheduled for {selectedDay}.</Text>
         </View>
@@ -130,18 +135,55 @@ export function ScheduleScreen() {
               </View>
             </View>
           ))}
+          {selectedWorkouts.map((accepted) => (
+            <Pressable
+              accessibilityRole="button"
+              key={accepted.id}
+              onPress={() => router.push(`/workout/details/${accepted.id}` as Href)}
+              style={styles.activityCard}>
+              <View style={[styles.timeRail, styles.workoutRail]} />
+              <View style={styles.activityDetails}>
+                <Text style={styles.acceptedLabel}>WORKOUT</Text>
+                <Text style={styles.activityName}>{accepted.workout.name}</Text>
+                <Text style={styles.activityTime}>
+                  {formatTime(accepted.startTime)} – {formatTime(accepted.endTime)}
+                </Text>
+                <Text style={styles.viewDetails}>View workout details →</Text>
+              </View>
+            </Pressable>
+          ))}
         </View>
       )}
+
+      {previewForDay ? (
+        <Pressable
+          accessibilityRole="button"
+          onPress={() => router.push('/workout/preview' as Href)}
+          style={styles.previewCard}>
+          <Text style={styles.previewLabel}>TEMPORARY WORKOUT PREVIEW</Text>
+          <Text style={styles.previewTitle}>{previewForDay.workout.name}</Text>
+          <Text style={styles.previewTime}>
+            {formatTime(previewForDay.slot.startTime)} – {formatTime(previewForDay.slot.endTime)} · {previewForDay.workout.estimatedDuration} estimated min
+          </Text>
+          {previewForDay.notice ? <Text style={styles.previewNotice}>{previewForDay.notice}</Text> : null}
+          <Text style={styles.previewAction}>Review, keep, or regenerate →</Text>
+        </Pressable>
+      ) : null}
 
       <View style={styles.workoutCard}>
         <Text style={styles.workoutTitle}>Ready to use your free time?</Text>
         <Text style={styles.workoutBody}>
-          Workout recommendations are not connected to the app yet.
+          Build a personalized workout from the exercise library and fit it into an open time.
         </Text>
-        <Pressable accessibilityState={{ disabled: true }} disabled style={styles.disabledButton}>
-          <Text style={styles.disabledButtonText}>Generate Workout for Today</Text>
+        <Pressable onPress={() => {
+          setGenerationDay(selectedDay);
+          router.push('/workout/preferences' as Href);
+        }} style={styles.generateButton}>
+          <Text style={styles.generateButtonText}>Generate Workout for {selectedDay}</Text>
         </Pressable>
-        <Text style={styles.comingSoon}>Workout suggestions coming soon</Text>
+        <Pressable onPress={() => router.push('/explore' as Href)} style={styles.libraryButton}>
+          <Text style={styles.libraryButtonText}>Browse Exercise Library</Text>
+        </Pressable>
       </View>
     </ScrollView>
   );
@@ -215,12 +257,25 @@ const styles = StyleSheet.create({
     backgroundColor: '#b42318', borderRadius: 8, paddingHorizontal: 14, paddingVertical: 8,
   },
   deleteConfirmText: { color: '#fff', fontSize: 13, fontWeight: '700' },
+  workoutRail: { backgroundColor: '#2e7d32' },
+  acceptedLabel: { color: '#2e7d32', fontSize: 10, fontWeight: '900', letterSpacing: 1 },
+  viewDetails: { color: '#2563a6', fontSize: 13, fontWeight: '700', marginTop: 9 },
+  previewCard: {
+    backgroundColor: '#fff7e6', borderColor: '#f2b84b', borderRadius: 14, borderStyle: 'dashed',
+    borderWidth: 2, marginTop: 14, padding: 17,
+  },
+  previewLabel: { color: '#9a6700', fontSize: 10, fontWeight: '900', letterSpacing: 1 },
+  previewTitle: { color: '#17212b', fontSize: 17, fontWeight: '800', marginTop: 6 },
+  previewTime: { color: '#66727d', marginTop: 5 },
+  previewNotice: { color: '#805500', fontSize: 13, lineHeight: 19, marginTop: 8 },
+  previewAction: { color: '#9a6700', fontSize: 13, fontWeight: '800', marginTop: 11 },
   workoutCard: { backgroundColor: '#e9f1fa', borderRadius: 18, marginTop: 24, padding: 20 },
   workoutTitle: { color: '#17212b', fontSize: 18, fontWeight: '800' },
   workoutBody: { color: '#66727d', lineHeight: 20, marginTop: 6 },
-  disabledButton: {
-    alignItems: 'center', backgroundColor: '#afbac5', borderRadius: 12, marginTop: 16, padding: 14,
+  generateButton: {
+    alignItems: 'center', backgroundColor: '#2563a6', borderRadius: 12, marginTop: 16, padding: 14,
   },
-  disabledButtonText: { color: '#f8fafc', fontSize: 15, fontWeight: '800' },
-  comingSoon: { color: '#66727d', fontSize: 13, marginTop: 9, textAlign: 'center' },
+  generateButtonText: { color: '#fff', fontSize: 15, fontWeight: '800' },
+  libraryButton: { alignItems: 'center', borderColor: '#2563a6', borderRadius: 12, borderWidth: 1, marginTop: 10, padding: 13 },
+  libraryButtonText: { color: '#2563a6', fontSize: 14, fontWeight: '800' },
 });
