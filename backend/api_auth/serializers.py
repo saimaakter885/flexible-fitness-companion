@@ -1,19 +1,54 @@
 from django.contrib.auth.models import User
-from rest_framework import routers, serializers, viewsets
+from django.contrib.auth.password_validation import validate_password
+from django.core.exceptions import ValidationError
+from rest_framework import serializers
 
 
 class UserSerializer(serializers.HyperlinkedModelSerializer):
+    full_name = serializers.CharField(write_only=True)
+    email = serializers.EmailField()
+    confirm_password = serializers.CharField(write_only=True)
+
     class Meta:
         model = User
-        fields = ["username", "password"]
+        fields = ["full_name", "email", "password", "confirm_password"]
+        extra_kwargs = {"password": {"write_only": True}}
     
     def validate(self, attrs):
-        # TODO additional validation of password requirements
+        if attrs["password"] != attrs["confirm_password"]:
+            raise serializers.ValidationError({
+                "confirm_password": "Passwords do not match."
+            })
+
+        if User.objects.filter(email__iexact=attrs["email"]).exists():
+            raise serializers.ValidationError({
+                "email": "This email is already registered."
+            })
+
+        if User.objects.filter(username__iexact=attrs["email"]).exists():
+            raise serializers.ValidationError({
+                "email": "This email is already in use."
+            })
+
+        try:
+            validate_password(attrs["password"])
+        except ValidationError as error:
+            raise serializers.ValidationError({
+                "password": error.messages
+            })
+
         return attrs
 
     def create(self, validated_data):
+        full_name = validated_data.pop("full_name").strip()
+        validated_data.pop("confirm_password")
+
+        first_name, _, last_name = full_name.partition(" ")
         user = User.objects.create_user(
-            username=validated_data['username'],
-            password=validated_data['password']
+            username=validated_data["email"],
+            email=validated_data["email"],
+            password=validated_data["password"],
+            first_name=first_name,
+            last_name=last_name,
         )
         return user
