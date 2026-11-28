@@ -3,6 +3,7 @@ import { createContext, type PropsWithChildren, useContext, useEffect, useMemo, 
 import type { ScheduleActivity, Weekday } from '@/types/schedule';
 import { getTodayWeekday } from '@/utils/schedule';
 import { getSchedules, createSchedule, updateSchedule, deleteSchedule } from '@/services/api';
+import { useAuth } from '@/context/auth-context';
 
 type ScheduleContextValue = {
   activities: ScheduleActivity[];
@@ -16,62 +17,46 @@ type ScheduleContextValue = {
 const ScheduleContext = createContext<ScheduleContextValue | null>(null);
 
 export function ScheduleProvider({ children }: PropsWithChildren) {
+  const { token } = useAuth();
   const [activities, setActivities] = useState<ScheduleActivity[]>([]);
   const [selectedDay, setSelectedDay] = useState<Weekday>(() => getTodayWeekday());
   useEffect(() => {
-    const token = localStorage.getItem('authToken');
-
-    if (!token) {
-      setActivities([]);
-      return;
+    let active = true;
+    setActivities([]);
+    if (token) {
+      getSchedules()
+        .then((data) => {
+          if (active) setActivities(data);
+        })
+        .catch(() => {
+          if (active) console.warn('Failed to load schedules.');
+        });
     }
-    getSchedules()
-      .then(setActivities)
-      .catch(() => console.warn('Schedule API unavailable; using frontend-only schedule state.'));
-  }, []);
+    return () => {
+      active = false;
+    };
+  }, [token]);
 
   const value = useMemo(
     () => ({
       activities,
       selectedDay,
       addActivity: async (activity: Omit<ScheduleActivity, 'id'>) => {
-        try {
-          const saved = await createSchedule(activity);
-          setActivities((current) => [...current, saved]);
-        } catch {
-          const localActivity = {
-            ...activity,
-            id: `local-${Date.now()}-${Math.random().toString(36).slice(2)}`,
-          };
-          setActivities((current) => [...current, localActivity]);
-        }
+        const saved = await createSchedule(activity);
+        setActivities((current) => [...current, saved]);
       },
       deleteActivity: async (id: string) => {
-        if (!id.startsWith('local-')) {
-          try {
-            await deleteSchedule(id);
-          } catch {
-            console.warn('Schedule API unavailable; deleting from frontend-only state.');
-          }
-        }
-        setActivities((current) => current.filter((activity) => activity.id !== id));
+        await deleteSchedule(id);
+        setActivities((current) =>
+          current.filter((activity) => activity.id !== id)
+        );
       },
       setSelectedDay,
       updateActivity: async (id: string, activity: Omit<ScheduleActivity, 'id'>) => {
-        if (!id.startsWith('local-')) {
-          try {
-            const saved = await updateSchedule(id, activity);
-            setActivities((current) =>
-              current.map((item) => (item.id === id ? saved : item)),
-            );
-            return;
-          } catch {
-            console.warn('Schedule API unavailable; updating frontend-only state.');
-          }
-        }
-        setActivities((current) => current.map((item) =>
-          item.id === id ? { ...activity, id } : item,
-        ));
+        const saved = await updateSchedule(id, activity);
+        setActivities((current) =>
+          current.map((item) => (item.id === id ? saved : item))
+        );
       },
     }),
     [activities, selectedDay],

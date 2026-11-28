@@ -1,5 +1,4 @@
-import { createContext, type PropsWithChildren, useContext, useMemo, useState } from 'react';
-
+import { createContext, type PropsWithChildren, useContext, useEffect, useMemo, useState } from 'react';
 import { useSchedule } from '@/context/schedule-context';
 import { getWorkoutExercises } from '@/services/workout-exercises';
 import type { Exercise } from '@/types/exercise';
@@ -11,6 +10,8 @@ import type {
 } from '@/types/workout';
 import { generateWorkout } from '@/utils/workout-generator';
 import { findAvailableTimeSlots, prioritizeSlotsForPeriod, TIME_PERIODS } from '@/utils/workout-scheduling';
+import { getSavedWorkouts, createSavedWorkout } from '@/services/api';
+import { useAuth } from '@/context/auth-context';
 
 const DEFAULT_PREFERENCES: WorkoutPreferences = {
   duration: 30,
@@ -26,7 +27,7 @@ type GenerationResult = { success: true } | { success: false; message: string };
 interface WorkoutContextValue {
   acceptedWorkouts: AcceptedWorkout[];
   cancelPreview: () => void;
-  acceptPreview: () => AcceptedWorkout | null;
+  acceptPreview: () => Promise<AcceptedWorkout | null>;
   generate: (day: Weekday, nextPreferences?: WorkoutPreferences) => Promise<GenerationResult>;
   generationDay: Weekday | null;
   isGenerating: boolean;
@@ -41,6 +42,7 @@ interface WorkoutContextValue {
 const WorkoutContext = createContext<WorkoutContextValue | null>(null);
 
 export function WorkoutProvider({ children }: PropsWithChildren) {
+  const { token } = useAuth();
   const { activities } = useSchedule();
   const [preferences, setPreferences] = useState(DEFAULT_PREFERENCES);
   const [generationDay, setGenerationDay] = useState<Weekday | null>(null);
@@ -48,6 +50,25 @@ export function WorkoutProvider({ children }: PropsWithChildren) {
   const [acceptedWorkouts, setAcceptedWorkouts] = useState<AcceptedWorkout[]>([]);
   const [exercises, setExercises] = useState<Exercise[] | null>(null);
   const [isGenerating, setIsGenerating] = useState(false);
+  useEffect(() => {
+    let active = true;
+    setAcceptedWorkouts([]);
+    setPreview(null);
+
+    if (token) {
+      getSavedWorkouts()
+        .then((data) => {
+          if (active) setAcceptedWorkouts(data);
+        })
+        .catch(() => {
+          if (active) console.warn('Failed to load workouts.');
+        });
+    }
+
+    return () => {
+      active = false;
+    };
+  }, [token]);
 
   async function loadExercises() {
     if (exercises) return exercises;
@@ -150,15 +171,14 @@ export function WorkoutProvider({ children }: PropsWithChildren) {
     return { success: true };
   }
 
-  function acceptPreview() {
+  async function acceptPreview() {
     if (!preview) return null;
-    const accepted: AcceptedWorkout = {
-      id: `accepted-${Date.now()}`,
+    const accepted = await createSavedWorkout({
       day: preview.slot.day,
       startTime: preview.slot.startTime,
       endTime: preview.slot.endTime,
       workout: preview.workout,
-    };
+    });
     setAcceptedWorkouts((current) => [...current, accepted]);
     setPreview(null);
     return accepted;

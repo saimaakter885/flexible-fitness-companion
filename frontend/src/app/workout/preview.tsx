@@ -11,6 +11,7 @@ export default function WorkoutPreviewScreen() {
   const { setSelectedDay } = useSchedule();
   const { acceptPreview, cancelPreview, isGenerating, moveToNextSlot, preview, regenerate } = useWorkout();
   const [message, setMessage] = useState('');
+  const [isSaving, setIsSaving] = useState(false);
 
   if (!preview) {
     return (
@@ -24,11 +25,24 @@ export default function WorkoutPreviewScreen() {
     );
   }
 
-  function handleAccept() {
-    if (!preview) return;
-    setSelectedDay(preview.slot.day);
-    acceptPreview();
-    router.replace('/schedule' as Href);
+  async function handleAccept() {
+    if (!preview || isSaving || isGenerating) return;
+
+    setIsSaving(true);
+    setMessage('');
+
+    try {
+      const accepted = await acceptPreview();
+
+      if (accepted) {
+        setSelectedDay(accepted.day);
+        router.replace('/schedule' as Href);
+      }
+    } catch {
+      setMessage('Failed to save workout. Please try again.');
+    } finally {
+      setIsSaving(false);
+    }
   }
 
   function handleCancel() {
@@ -50,22 +64,24 @@ export default function WorkoutPreviewScreen() {
       })} />
 
       {message ? <Text style={styles.message}>{message}</Text> : null}
-      <Pressable onPress={handleAccept} style={styles.primaryButton}><Text style={styles.primaryText}>Keep Workout</Text></Pressable>
+      <Pressable onPress={handleAccept} disabled={isSaving || isGenerating} style={[styles.primaryButton, (isSaving || isGenerating) && styles.disabled]}>
+        <Text style={styles.primaryText}>{isSaving ? 'Saving...' : 'Keep Workout'}</Text></Pressable>
       <View style={styles.actionGrid}>
-        <Action label="Next Available Time" onPress={() => {
+        <Action disabled={isSaving || isGenerating} label="Next Available Time" onPress={() => {
           const result = moveToNextSlot();
           setMessage(result.success ? 'Moved to the next available opening.' : result.message);
         }} />
-        <Action disabled={isGenerating} label={isGenerating ? 'Generating…' : 'Regenerate Workout'} onPress={async () => {
+        <Action disabled={isSaving || isGenerating} label={isGenerating ? 'Generating…' : 'Regenerate Workout'} onPress={async () => {
           setMessage('');
           const result = await regenerate();
           setMessage(result.success ? 'Generated a different workout.' : result.message);
         }} />
-        <Action label="Edit Preferences" onPress={() => router.push('/workout/preferences' as Href)} />
-        <Action label="Back to Schedule" onPress={() => router.replace('/schedule' as Href)} />
+        <Action disabled={isSaving || isGenerating} label="Edit Preferences" onPress={() => router.push('/workout/preferences' as Href)} />
+        <Action disabled={isSaving || isGenerating} label="Back to Schedule" onPress={() => router.replace('/schedule' as Href)} />
       </View>
       {isGenerating ? <ActivityIndicator style={styles.loader} /> : null}
-      <Pressable onPress={handleCancel} style={styles.cancelButton}><Text style={styles.cancelText}>Cancel Workout</Text></Pressable>
+      <Pressable disabled={isSaving || isGenerating} onPress={handleCancel} style={[styles.cancelButton, (isSaving || isGenerating) && styles.disabled]}>
+        <Text style={styles.cancelText}>Cancel Workout</Text></Pressable>
     </ScrollView>
   );
 }

@@ -4,10 +4,12 @@ import {
   KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View,
 } from 'react-native';
 import { loginUser } from '@/services/api';
+import { useAuth } from '@/context/auth-context';
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export default function LoginScreen() {
+  const { setToken } = useAuth();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -34,7 +36,7 @@ export default function LoginScreen() {
   try {
     const result = await loginUser(trimmedEmail, password);
     if (!result.token) throw new Error('No authentication token received.');
-    localStorage.setItem('authToken', result.token);
+    setToken(result.token);
     setSuccessMessage('Login successful!');
     router.replace('/schedule' as Href);
   } catch (error) {

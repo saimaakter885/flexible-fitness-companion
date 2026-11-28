@@ -44,6 +44,7 @@ INSTALLED_APPS = [
     "knox",
     "api_auth",
     "schedules",
+    "workouts",
 ]
 
 MIDDLEWARE = [

@@ -21,9 +21,11 @@ from knox import views as knox_views
 from api_auth.views import LoginView, UserRegisterView
 from rest_framework.routers import DefaultRouter
 from schedules.views import ScheduleActivityViewSet
+from workouts.views import SavedWorkoutViewSet
 
 router = DefaultRouter()
 router.register(r"schedules", ScheduleActivityViewSet)
+router.register(r"workouts", SavedWorkoutViewSet, basename="workout")
 
 urlpatterns = [
     path('admin/', admin.site.urls),
