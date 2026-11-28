@@ -5,6 +5,7 @@ import { Pressable, Text, useColorScheme } from 'react-native';
 import { AnimatedSplashOverlay } from '@/components/animated-icon';
 import { ScheduleProvider } from '@/context/schedule-context';
 import { WorkoutProvider } from '@/context/workout-context';
+import { AuthProvider } from '@/context/auth-context';
 
 SplashScreen.preventAutoHideAsync();
 
@@ -12,8 +13,9 @@ export default function TabLayout() {
   const colorScheme = useColorScheme();
   return (
     <ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
-      <ScheduleProvider>
-        <WorkoutProvider>
+      <AuthProvider>
+        <ScheduleProvider>
+          <WorkoutProvider>
           <AnimatedSplashOverlay />
           <Stack>
           <Stack.Screen
@@ -54,8 +56,9 @@ export default function TabLayout() {
             }}
           />
           </Stack>
-        </WorkoutProvider>
-      </ScheduleProvider>
+          </WorkoutProvider>
+        </ScheduleProvider>
+      </AuthProvider>
     </ThemeProvider>
   );
 }

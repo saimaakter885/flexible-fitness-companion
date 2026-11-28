@@ -116,7 +116,11 @@ if (conflicts.length > 0) {
       router.replace('/schedule' as Href);
     } catch (error) {
       console.error('Failed to save activity:', error);
-      Alert.alert('Error', 'Could not save activity. Please try again.');
+      if (Platform.OS === 'web') {
+        window.alert('Could not save activity. Please try again.');
+      } else {
+        Alert.alert('Error', 'Could not save activity. Please try again.');
+      }
     }
   }
 

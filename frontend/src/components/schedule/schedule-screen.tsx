@@ -1,7 +1,6 @@
 import { router, type Href } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-
+import { Alert, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSchedule } from '@/context/schedule-context';
 import { useWorkout } from '@/context/workout-context';
 import { WEEKDAYS } from '@/types/schedule';
@@ -110,6 +109,11 @@ export function ScheduleScreen() {
                             setPendingDeleteId(null);
                           } catch (error) {
                             console.error('Failed to delete activity:', error);
+                            if (Platform.OS === 'web') {
+                              window.alert('Could not delete activity. Please try again.');
+                            } else {
+                              Alert.alert('Error', 'Could not delete activity. Please try again.');
+                            }
                           }
                         }}>
                         <Text style={styles.deleteConfirmText}>Delete</Text>
