@@ -1,5 +1,5 @@
 from rest_framework import serializers
-from .models import SavedWorkout
+from .models import SavedWorkout, FitnessGoal
 
 class SavedWorkoutSerializer(serializers.ModelSerializer):
     class Meta:
@@ -26,3 +26,11 @@ class SavedWorkoutSerializer(serializers.ModelSerializer):
         if scheduled_date and scheduled_date.strftime("%A") != day:
             raise serializers.ValidationError("Scheduled date must match the workout day.")
         return data
+
+class FitnessGoalSerializer(serializers.ModelSerializer):
+    weekly_workouts = serializers.IntegerField(min_value=1)
+    weekly_minutes = serializers.IntegerField(min_value=1)
+
+    class Meta:
+        model = FitnessGoal
+        fields = ["weekly_workouts", "weekly_minutes"]

@@ -52,3 +52,15 @@ class SavedWorkout(models.Model):
 
     def __str__(self):
         return self.workout.get("name", "Workout")
+
+class FitnessGoal(models.Model):
+    user = models.OneToOneField(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="fitness_goal",
+    )
+    weekly_workouts = models.PositiveIntegerField(default=3)
+    weekly_minutes = models.PositiveIntegerField(default=150)
+
+    def __str__(self):
+        return str(self.user)

@@ -1,12 +1,12 @@
-from datetime import datetime
+from datetime import datetime, timedelta
 from django.db import transaction
 from django.utils import timezone
 from rest_framework import viewsets, status
 from rest_framework.decorators import action
 from rest_framework.response import Response
 from rest_framework.permissions import IsAuthenticated
-from .models import SavedWorkout
-from .serializers import SavedWorkoutSerializer
+from .models import SavedWorkout, FitnessGoal
+from .serializers import SavedWorkoutSerializer, FitnessGoalSerializer
 from schedules.models import ScheduleActivity
 
 class SavedWorkoutViewSet(viewsets.ModelViewSet):
@@ -20,6 +20,72 @@ class SavedWorkoutViewSet(viewsets.ModelViewSet):
 
     def perform_create(self, serializer):
         serializer.save(user=self.request.user)
+
+    @action(detail=False, methods=["get", "patch"])
+    def goals(self, request):
+        goal, created = FitnessGoal.objects.get_or_create(
+            user=request.user
+        )
+        if request.method == "PATCH":
+            serializer = FitnessGoalSerializer(
+                goal, data=request.data, partial=True
+            )
+            serializer.is_valid(raise_exception=True)
+            serializer.save()
+            return Response(serializer.data)
+
+        serializer = FitnessGoalSerializer(goal)
+        return Response(serializer.data)
+
+    @action(detail=False, methods=["get"])
+    def progress(self, request):
+        workouts = self.get_queryset()
+        completed = workouts.filter(status="completed")
+        missed = workouts.filter(status="missed")
+        completed_count = completed.count()
+        missed_count = missed.count()
+        scheduled_count = workouts.filter(status="scheduled").count()
+        total_minutes = 0
+
+        for workout in completed:
+            start = datetime.combine(workout.created_at.date(), workout.start_time)
+            end = datetime.combine(workout.created_at.date(), workout.end_time)
+            total_minutes += int((end - start).total_seconds() / 60)
+
+        total_finished = completed_count + missed_count
+        completion_rate = round(completed_count / total_finished * 100, 1) if total_finished else 0
+        today = timezone.localdate()
+        week_start = today - timedelta(days=today.weekday())
+        week_end = week_start + timedelta(days=6)
+        weekly_completed = completed.filter(
+            scheduled_date__range=(week_start, week_end)
+        )
+        weekly_minutes = 0
+
+        for workout in weekly_completed:
+            start = datetime.combine(workout.scheduled_date, workout.start_time)
+            end = datetime.combine(workout.scheduled_date, workout.end_time)
+            weekly_minutes += int((end - start).total_seconds() / 60)
+
+        weekly_activity = []
+        for i in range(7):
+            date = week_start + timedelta(days=i)
+            weekly_activity.append({
+                "day": date.strftime("%A"),
+                "date": date.isoformat(),
+                "completed": weekly_completed.filter(scheduled_date=date).count(),
+            })
+
+        return Response({
+            "completed_workouts": completed_count,
+            "missed_workouts": missed_count,
+            "scheduled_workouts": scheduled_count,
+            "total_minutes": total_minutes,
+            "completion_rate": completion_rate,
+            "weekly_completed": weekly_completed.count(),
+            "weekly_minutes": weekly_minutes,
+            "weekly_activity": weekly_activity,
+        })
 
     @action(detail=True, methods=["post"])
     @transaction.atomic

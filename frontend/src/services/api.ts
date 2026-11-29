@@ -272,3 +272,55 @@ export async function rescheduleWorkout(id: string, slot: AvailableTimeSlot) {
   }
   return fromWorkoutApi(await response.json());
 }
+
+export async function getWorkoutProgress() {
+  const token = localStorage.getItem('authToken');
+  const response = await fetch(`${API_BASE_URL}/workouts/progress/`, {
+    headers: {
+      Authorization: `Token ${token}`,
+    },
+  });
+  handleUnauthorized(response, token);
+  if (!response.ok) {
+    throw new Error('Failed to load workout progress');
+  }
+  return response.json();
+}
+
+export interface FitnessGoal {
+  weekly_workouts: number;
+  weekly_minutes: number;
+}
+
+export async function getFitnessGoals(): Promise<FitnessGoal> {
+  const token = localStorage.getItem('authToken');
+  const response = await fetch(`${API_BASE_URL}/workouts/goals/`, {
+    headers: {
+      Authorization: `Token ${token}`,
+    },
+  });
+  handleUnauthorized(response, token);
+
+  if (!response.ok) {
+    throw new Error('Failed to load fitness goals');
+  }
+  return response.json();
+}
+
+export async function updateFitnessGoals(goals: FitnessGoal): Promise<FitnessGoal> {
+  const token = localStorage.getItem('authToken');
+  const response = await fetch(`${API_BASE_URL}/workouts/goals/`, {
+    method: 'PATCH',
+    headers: {
+      Authorization: `Token ${token}`,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify(goals),
+  });
+  handleUnauthorized(response, token);
+
+  if (!response.ok) {
+    throw new Error('Failed to update fitness goals');
+  }
+  return response.json();
+}
