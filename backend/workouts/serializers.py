@@ -4,8 +4,8 @@ from .models import SavedWorkout
 class SavedWorkoutSerializer(serializers.ModelSerializer):
     class Meta:
         model = SavedWorkout
-        fields = ["id", "day", "start_time", "end_time", "workout", "created_at"]
-        read_only_fields = ["id", "created_at"]
+        fields = ["id", "day", "scheduled_date", "start_time", "end_time", "workout", "status", "rescheduled_from", "created_at"]
+        read_only_fields = ["id", "rescheduled_from", "created_at"]
 
     def validate_workout(self, value):
         if not isinstance(value, dict):
@@ -21,4 +21,8 @@ class SavedWorkoutSerializer(serializers.ModelSerializer):
 
         if start and end and end <= start:
             raise serializers.ValidationError("End time must be after start time.")
+        day = data.get("day", getattr(self.instance, "day", None))
+        scheduled_date = data.get("scheduled_date", getattr(self.instance, "scheduled_date", None))
+        if scheduled_date and scheduled_date.strftime("%A") != day:
+            raise serializers.ValidationError("Scheduled date must match the workout day.")
         return data

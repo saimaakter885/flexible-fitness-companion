@@ -14,6 +14,18 @@ export function ScheduleScreen() {
     activities.filter((activity) => activity.weekdays.includes(selectedDay)),
   );
   const selectedWorkouts = acceptedWorkouts.filter((workout) => workout.day === selectedDay);
+  const scheduleItems = [
+    ...selectedActivities.map((activity) => ({
+      type: 'activity' as const,
+      startTime: activity.startTime,
+      activity,
+    })),
+    ...selectedWorkouts.map((workout) => ({
+      type: 'workout' as const,
+      startTime: workout.startTime,
+      workout,
+    })),
+  ].sort((a, b) => a.startTime.localeCompare(b.startTime));
   const previewForDay = preview?.slot.day === selectedDay ? preview : null;
   const selectedItemCount = selectedActivities.length + selectedWorkouts.length;
   const scheduleIsEmpty = activities.length === 0 && acceptedWorkouts.length === 0;
@@ -145,11 +157,24 @@ export function ScheduleScreen() {
               key={accepted.id}
               onPress={() => router.push(`/workout/details/${accepted.id}` as Href)}
               style={styles.activityCard}>
-              <View style={[styles.timeRail, styles.workoutRail]} />
+              <View style={[
+                styles.timeRail,
+                styles.workoutRail,
+                accepted.status === 'scheduled' && styles.scheduledRail,
+                accepted.status === 'missed' && styles.missedRail,
+              ]} />
               <View style={styles.activityDetails}>
-                <Text style={styles.acceptedLabel}>WORKOUT</Text>
+                <Text style={[
+                  styles.acceptedLabel,
+                  accepted.status === 'scheduled' && styles.scheduledStatus,
+                  accepted.status === 'completed' && styles.completedStatus,
+                  accepted.status === 'missed' && styles.missedStatus,
+                ]}>
+                  WORKOUT · {accepted.status.toUpperCase()}
+                </Text>
                 <Text style={styles.activityName}>{accepted.workout.name}</Text>
                 <Text style={styles.activityTime}>
+                  {accepted.scheduledDate ? `${accepted.scheduledDate} · ` : ''}
                   {formatTime(accepted.startTime)} – {formatTime(accepted.endTime)}
                 </Text>
                 <Text style={styles.viewDetails}>View workout details →</Text>
@@ -263,6 +288,11 @@ const styles = StyleSheet.create({
   deleteConfirmText: { color: '#fff', fontSize: 13, fontWeight: '700' },
   workoutRail: { backgroundColor: '#2e7d32' },
   acceptedLabel: { color: '#2e7d32', fontSize: 10, fontWeight: '900', letterSpacing: 1 },
+  scheduledStatus: { color: '#2563a6' },
+  completedStatus: { color: '#21834b' },
+  missedStatus: { color: '#bd3b3b' },
+  scheduledRail: { backgroundColor: '#2563a6' },
+  missedRail: { backgroundColor: '#bd3b3b' },
   viewDetails: { color: '#2563a6', fontSize: 13, fontWeight: '700', marginTop: 9 },
   previewCard: {
     backgroundColor: '#fff7e6', borderColor: '#f2b84b', borderRadius: 14, borderStyle: 'dashed',

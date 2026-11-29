@@ -5,12 +5,14 @@ import type { Exercise } from '@/types/exercise';
 import type { Weekday } from '@/types/schedule';
 import type {
   AcceptedWorkout,
+  AvailableTimeSlot,
   WorkoutPreferences,
   WorkoutPreviewState,
+  WorkoutStatus,
 } from '@/types/workout';
 import { generateWorkout } from '@/utils/workout-generator';
-import { findAvailableTimeSlots, prioritizeSlotsForPeriod, TIME_PERIODS } from '@/utils/workout-scheduling';
-import { getSavedWorkouts, createSavedWorkout } from '@/services/api';
+import { findAvailableSlotsForDate, getNextScheduledDate, prioritizeSlotsForPeriod, TIME_PERIODS } from '@/utils/workout-scheduling';
+import { getSavedWorkouts, createSavedWorkout, updateWorkoutStatus, rescheduleWorkout} from '@/services/api';
 import { useAuth } from '@/context/auth-context';
 
 const DEFAULT_PREFERENCES: WorkoutPreferences = {
@@ -38,6 +40,8 @@ interface WorkoutContextValue {
   regenerate: () => Promise<GenerationResult>;
   setGenerationDay: (day: Weekday) => void;
   setPreferences: (preferences: WorkoutPreferences) => void;
+  changeWorkoutStatus: (id: string, status: WorkoutStatus) => Promise<void>;
+  rescheduleMissedWorkout: (id: string, slot: AvailableTimeSlot) => Promise<AcceptedWorkout>;
 }
 
 const WorkoutContext = createContext<WorkoutContextValue | null>(null);
@@ -84,7 +88,8 @@ export function WorkoutProvider({ children }: PropsWithChildren) {
   ): Promise<GenerationResult> {
     setIsGenerating(true);
     try {
-      const availableSlots = findAvailableTimeSlots(day, nextPreferences.duration, activities, acceptedWorkouts);
+      const scheduledDate = getNextScheduledDate(day);
+      const availableSlots = findAvailableSlotsForDate(day, scheduledDate, nextPreferences.duration, activities, acceptedWorkouts,);
       const { orderedSlots: slots, preferredSlotCount } = prioritizeSlotsForPeriod(
         availableSlots,
         nextPreferences.preferredTimePeriod,
@@ -147,8 +152,10 @@ export function WorkoutProvider({ children }: PropsWithChildren) {
 
   function moveToNextSlot(): GenerationResult {
     if (!preview) return { success: false, message: 'There is no workout preview to move.' };
-    const availableSlots = findAvailableTimeSlots(
+    const scheduledDate = preview.slot.scheduledDate || getNextScheduledDate(preview.slot.day);
+    const availableSlots = findAvailableSlotsForDate(
       preview.slot.day,
+      scheduledDate,
       preview.workout.requestedDuration,
       activities,
       acceptedWorkouts,
@@ -176,18 +183,46 @@ export function WorkoutProvider({ children }: PropsWithChildren) {
     if (!preview) return null;
     const accepted = await createSavedWorkout({
       day: preview.slot.day,
+      scheduledDate: preview.slot.scheduledDate,
       startTime: preview.slot.startTime,
       endTime: preview.slot.endTime,
       workout: preview.workout,
+      status: 'scheduled',
     });
     setAcceptedWorkouts((current) => [...current, accepted]);
     setPreview(null);
     return accepted;
   }
 
+  async function changeWorkoutStatus(id: string, status: WorkoutStatus) {
+    const updated = await updateWorkoutStatus(id, status);
+    setAcceptedWorkouts((current) =>
+      current.map((workout) =>
+        workout.id === id ? updated : workout
+      )
+    );
+  }
+
+  async function rescheduleMissedWorkout(id: string, slot: AvailableTimeSlot) {
+    const original = acceptedWorkouts.find((workout) => workout.id === id);
+
+    if (!original || original.status !== 'missed') {
+      throw new Error('Only missed workouts can be rescheduled.');
+    }
+    if (acceptedWorkouts.some((workout) => workout.rescheduledFrom === id)) {
+      throw new Error('Workout already rescheduled.');
+    }
+
+    const rescheduled = await rescheduleWorkout(id, slot);
+    setAcceptedWorkouts((current) => [...current, rescheduled]);
+    return rescheduled;
+  }
+
   const value = useMemo<WorkoutContextValue>(() => ({
     acceptedWorkouts,
     acceptPreview,
+    changeWorkoutStatus,
+    rescheduleMissedWorkout,
     cancelPreview: () => setPreview(null),
     generate,
     generationDay,

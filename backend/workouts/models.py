@@ -12,15 +12,34 @@ class SavedWorkout(models.Model):
         ("Sunday", "Sunday"),
     ]
 
+    STATUS_CHOICES = [
+        ("scheduled", "Scheduled"),
+        ("completed", "Completed"),
+        ("missed", "Missed"),
+    ]
+
     user = models.ForeignKey(
         settings.AUTH_USER_MODEL,
         on_delete=models.CASCADE,
         related_name="saved_workouts",
     )
     day = models.CharField(max_length=10, choices=DAYS)
+    scheduled_date = models.DateField(null=True, blank=True)
     start_time = models.TimeField()
     end_time = models.TimeField()
     workout = models.JSONField()
+    status = models.CharField(
+        max_length=10,
+        choices=STATUS_CHOICES,
+        default="scheduled",
+    )
+    rescheduled_from = models.OneToOneField(
+        "self",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="rescheduled_workout",
+    )
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:

@@ -1,6 +1,6 @@
 import type { ScheduleActivity } from '@/types/schedule';
 import type { Exercise } from '@/types/exercise';
-import type { AcceptedWorkout } from '@/types/workout';
+import type { AcceptedWorkout, AvailableTimeSlot, WorkoutStatus } from '@/types/workout';
 
 const API_BASE_URL = 'http://localhost:8000/api';
 
@@ -169,6 +169,9 @@ interface ApiSavedWorkout {
   start_time: string;
   end_time: string;
   workout: AcceptedWorkout['workout'];
+  status: WorkoutStatus;
+  scheduled_date: string | null;
+  rescheduled_from: number | null;
 }
 
 function fromWorkoutApi(item: ApiSavedWorkout): AcceptedWorkout {
@@ -178,6 +181,11 @@ function fromWorkoutApi(item: ApiSavedWorkout): AcceptedWorkout {
     startTime: item.start_time,
     endTime: item.end_time,
     workout: item.workout,
+    status: item.status,
+    scheduledDate: item.scheduled_date,
+    rescheduledFrom: item.rescheduled_from == null
+      ? null
+      : String(item.rescheduled_from),
   };
 }
 
@@ -207,6 +215,7 @@ export async function createSavedWorkout(workout: Omit<AcceptedWorkout, 'id'>) {
     },
     body: JSON.stringify({
       day: workout.day,
+      scheduled_date: workout.scheduledDate,
       start_time: workout.startTime,
       end_time: workout.endTime,
       workout: workout.workout,
@@ -217,5 +226,49 @@ export async function createSavedWorkout(workout: Omit<AcceptedWorkout, 'id'>) {
     throw new Error('Failed to save workout');
   }
 
+  return fromWorkoutApi(await response.json());
+}
+
+export async function updateWorkoutStatus(id: string, status: WorkoutStatus) {
+  const token = localStorage.getItem('authToken');
+  const response = await fetch(`${API_BASE_URL}/workouts/${id}/`, {
+    method: 'PATCH',
+    headers: {
+      'Content-Type': 'application/json',
+      ...(token ? { Authorization: `Token ${token}` } : {}),
+    },
+    body: JSON.stringify({
+      status: status,
+    }),
+  });
+  handleUnauthorized(response, token);
+
+  if (!response.ok) {
+    throw new Error('Failed to update workout status');
+  }
+  return fromWorkoutApi(await response.json());
+}
+
+export async function rescheduleWorkout(id: string, slot: AvailableTimeSlot) {
+  const token = localStorage.getItem('authToken');
+  const response = await fetch(`${API_BASE_URL}/workouts/${id}/reschedule/`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      ...(token ? { Authorization: `Token ${token}` } : {}),
+    },
+    body: JSON.stringify({
+      day: slot.day,
+      scheduled_date: slot.scheduledDate,
+      start_time: slot.startTime,
+      end_time: slot.endTime,
+    }),
+  });
+  handleUnauthorized(response, token);
+
+  if (!response.ok) {
+    const error = await response.json();
+    throw new Error(error.error || 'Failed to reschedule workout');
+  }
   return fromWorkoutApi(await response.json());
 }

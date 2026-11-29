@@ -60,7 +60,7 @@ export function findAvailableTimeSlots(
       end: timeToMinutes(activity.endTime),
     }));
   const workoutBlocks = acceptedWorkouts
-    .filter((workout) => workout.day === day)
+    .filter((workout) => workout.day === day && workout.status !== 'missed')
     .map((workout) => ({
       start: timeToMinutes(workout.startTime),
       end: timeToMinutes(workout.endTime),
@@ -118,4 +118,61 @@ export function prioritizeSlotsForPeriod(
     .filter((slot) => !preferredStarts.has(slot.startTime))
     .sort((left, right) => distanceFromPeriod(left) - distanceFromPeriod(right));
   return { orderedSlots: [...preferred, ...outside], preferredSlotCount: preferred.length };
+}
+
+export function findNextAvailableSlot(
+  durationMinutes: number,
+  activities: ScheduleActivity[],
+  acceptedWorkouts: AcceptedWorkout[],
+): AvailableTimeSlot | null {
+  if (durationMinutes <= 0) return null;
+  const days: Weekday[] = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+  const now = new Date();
+  for (let i = 0; i < 7; i++) {
+    const date = new Date(now);
+    date.setDate(now.getDate() + i);
+    const day = days[date.getDay()];
+    const scheduledDate = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+    const workouts = acceptedWorkouts.filter((workout) =>
+      workout.status === 'scheduled' && (!workout.scheduledDate || workout.scheduledDate === scheduledDate)
+    );
+    const slots = findAvailableTimeSlots(day, durationMinutes, activities, workouts);
+    const nextSlot = slots.find((slot) =>
+      new Date(`${scheduledDate}T${slot.startTime}:00`) > now
+    );
+    if (nextSlot) {
+      return { ...nextSlot, scheduledDate };
+    }
+  }
+  return null;
+}
+
+export function getNextScheduledDate(day: Weekday) {
+  const days: Weekday[] = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+  const date = new Date();
+  const difference = (days.indexOf(day) - date.getDay() + 7) % 7;
+  date.setDate(date.getDate() + difference);
+
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+}
+
+export function findAvailableSlotsForDate(
+  day: Weekday,
+  scheduledDate: string,
+  durationMinutes: number,
+  activities: ScheduleActivity[],
+  acceptedWorkouts: AcceptedWorkout[],
+): AvailableTimeSlot[] {
+  if (!Number.isFinite(durationMinutes) || durationMinutes <= 0) return [];
+
+  const now = new Date();
+  const workouts = acceptedWorkouts.filter((workout) =>
+    workout.status === 'scheduled' &&
+    (!workout.scheduledDate || workout.scheduledDate === scheduledDate)
+  );
+  const slots = findAvailableTimeSlots(day, durationMinutes, activities, workouts);
+
+  return slots
+    .filter((slot) => new Date(`${scheduledDate}T${slot.startTime}:00`) > now)
+    .map((slot) => ({ ...slot, scheduledDate }));
 }
