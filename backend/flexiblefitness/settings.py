@@ -45,6 +45,7 @@ INSTALLED_APPS = [
     "api_auth",
     "schedules",
     "workouts",
+    "django_filters",
 ]
 
 MIDDLEWARE = [

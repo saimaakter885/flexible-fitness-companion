@@ -16,7 +16,7 @@ Including another URLconf
 """
 from django.contrib import admin
 from django.urls import path, include
-from exercises.views import ListExercisesView
+from exercises.views import ListExercisesView, ModifyExerciseView, CreateExerciseView
 from knox import views as knox_views
 from api_auth.views import LoginView, UserRegisterView
 from rest_framework.routers import DefaultRouter
@@ -30,6 +30,8 @@ router.register(r"workouts", SavedWorkoutViewSet, basename="workout")
 urlpatterns = [
     path('admin/', admin.site.urls),
     path('api/exercises/', ListExercisesView.as_view(), name='exercise_list'),
+    path('api/exercise/', CreateExerciseView.as_view(), name='create_exercise'),
+    path('api/exercise/<str:exercise_id>/', ModifyExerciseView.as_view(), name='modify_exercise'),
     path('api/login/', LoginView.as_view(), name='user_login'),
     path('api/logout/', knox_views.LogoutView.as_view(), name='user_logout'),
     path('api/logoutall/', knox_views.LogoutAllView.as_view(), name='user_logoutall'),
