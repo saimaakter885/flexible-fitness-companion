@@ -133,4 +133,11 @@ frontend/src/app/exercise/[id].tsx
 ```
 added CORS configuration in Django so the frontend running on port 8081 can communicate with the backend running on port 8000.
 
+## 6. Creating admin account
+Execute the following:
 
+```powershell
+docker compose exec web python manage.py createsuperuser
+```
+
+Follow the instructions, noting that the username and email should be the same.
