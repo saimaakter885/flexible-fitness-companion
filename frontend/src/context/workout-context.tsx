@@ -20,6 +20,7 @@ const DEFAULT_PREFERENCES: WorkoutPreferences = {
   experienceLevel: 'beginner',
   equipment: 'body_only',
   muscleFocus: 'full_body',
+  location: 'any',
 };
 
 type GenerationResult = { success: true } | { success: false; message: string };
@@ -99,7 +100,7 @@ export function WorkoutProvider({ children }: PropsWithChildren) {
       if (!workout) {
         return {
           success: false,
-          message: 'No exercises match all of these preferences. Try another equipment option, focus, or experience level.',
+          message: 'No exercises match all of these preferences. Try another location, equipment option, focus, or experience level.',
         };
       }
       setGenerationDay(day);
