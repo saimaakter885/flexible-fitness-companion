@@ -4,6 +4,7 @@ import type {
   GeneratedWorkout,
   MuscleFocus,
   WorkoutExercise,
+  WorkoutLocation,
   WorkoutPreferences,
 } from '@/types/workout';
 
@@ -57,6 +58,11 @@ function supportsEquipment(exercise: Exercise, preference: EquipmentPreference) 
   );
 }
 
+function supportsLocation(exercise: Exercise, location: WorkoutLocation) {
+  if (location === 'any') return true;
+  return (exercise.locations ?? []).map(normalize).includes(location);
+}
+
 function supportsFocus(exercise: Exercise, focus: MuscleFocus) {
   const desired = FOCUS_MUSCLES[focus];
   if (desired.length === 0) return true;
@@ -103,6 +109,7 @@ export function getMatchingExercises(exercises: Exercise[], preferences: Workout
     return Boolean(exercise.name?.trim())
       && exercise.level === preferences.experienceLevel
       && (exercise.fitness_goals ?? []).includes(preferences.fitnessGoal)
+      && supportsLocation(exercise, preferences.location)
       && supportsEquipment(exercise, preferences.equipment)
       && supportsFocus(exercise, preferences.muscleFocus)
       && Number.isFinite(duration)

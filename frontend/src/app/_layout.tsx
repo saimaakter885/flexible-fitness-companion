@@ -20,8 +20,19 @@ export default function TabLayout() {
           <Stack>
           <Stack.Screen
             name="schedule"
-            options={{ title: 'My Schedule', headerBackVisible: false }}
+            options={{
+              title: 'My Schedule',
+              headerBackVisible: false,
+              headerRight: () => (
+                <Link href={'/progress' as Href} asChild>
+                  <Pressable hitSlop={8} style={{ marginRight: 24 }}>
+                    <Text style={{ color: '#2563a6', fontSize: 18, fontWeight: '600' }}>My Progress</Text>
+                  </Pressable>
+                </Link>
+              ),
+            }}
           />
+          <Stack.Screen name="progress" options={{ title: 'My Progress' }} />
           <Stack.Screen name="activity/new" options={{ title: 'Add Activity' }} />
           <Stack.Screen name="explore" options={{ title: 'Exercise Library' }} />
           <Stack.Screen name="exercise/[id]" options={{ title: 'Exercise Details' }} />

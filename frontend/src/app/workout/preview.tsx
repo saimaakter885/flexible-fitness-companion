@@ -54,7 +54,9 @@ export default function WorkoutPreviewScreen() {
     <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
       <View style={styles.slotCard}>
         <Text style={styles.previewLabel}>TEMPORARY SCHEDULE PREVIEW</Text>
-        <Text style={styles.slotDay}>{preview.slot.day}</Text>
+        <Text style={styles.slotDay}>
+          {preview.slot.day}{preview.slot.scheduledDate ? ` · ${preview.slot.scheduledDate}` : ''}
+        </Text>
         <Text style={styles.slotTime}>{formatTime(preview.slot.startTime)} – {formatTime(preview.slot.endTime)}</Text>
         {preview.notice ? <Text style={styles.slotNotice}>{preview.notice}</Text> : null}
       </View>

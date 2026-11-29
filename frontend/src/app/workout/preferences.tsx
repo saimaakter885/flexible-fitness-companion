@@ -11,6 +11,7 @@ import type {
   MuscleFocus,
   PreferredTimePeriod,
   WorkoutDuration,
+  WorkoutLocation,
   WorkoutPreferences,
 } from '@/types/workout';
 
@@ -40,6 +41,15 @@ const LEVELS: Option<ExperienceLevel>[] = [
   { label: 'Intermediate', value: 'intermediate' },
   { label: 'Advanced', value: 'expert' },
 ];
+
+const LOCATIONS: Option<WorkoutLocation>[] = [
+  { label: 'Any location', value: 'any' },
+  { label: 'Home', value: 'home' },
+  { label: 'Gym', value: 'gym' },
+  { label: 'Campus', value: 'campus' },
+  { label: 'Outdoors', value: 'outdoors' },
+];
+
 const EQUIPMENT: Option<EquipmentPreference>[] = [
   { label: 'Full gym', value: 'full_gym' },
   { label: 'Dumbbells', value: 'dumbbell' },
@@ -115,6 +125,8 @@ export default function WorkoutPreferencesScreen() {
         onChange={(fitnessGoal) => setForm((current) => ({ ...current, fitnessGoal }))} />
       <OptionGroup label="Experience level" options={LEVELS} value={form.experienceLevel}
         onChange={(experienceLevel) => setForm((current) => ({ ...current, experienceLevel }))} />
+      <OptionGroup label="Workout location" options={LOCATIONS} value={form.location}
+        onChange={(location) => setForm((current) => ({ ...current, location }))} />
       <OptionGroup label="Available equipment" options={EQUIPMENT} value={form.equipment}
         onChange={(equipment) => setForm((current) => ({ ...current, equipment }))} />
       <OptionGroup label="Muscle focus (optional)" options={FOCUSES} value={form.muscleFocus}

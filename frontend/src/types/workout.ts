@@ -10,6 +10,8 @@ export type FitnessGoal =
   | 'lose_weight'
   | 'general_fitness';
 export type ExperienceLevel = 'beginner' | 'intermediate' | 'expert';
+export type WorkoutStatus = 'scheduled' | 'completed' | 'missed';
+export type WorkoutLocation = 'home' | 'gym' | 'campus' | 'outdoors' | 'any';
 export type EquipmentPreference =
   | 'full_gym'
   | 'dumbbell'
@@ -57,6 +59,7 @@ export interface WorkoutPreferences {
   experienceLevel: ExperienceLevel;
   equipment: EquipmentPreference;
   muscleFocus: MuscleFocus;
+  location: WorkoutLocation;
 }
 
 export interface WorkoutExercise {
@@ -84,6 +87,7 @@ export interface AvailableTimeSlot {
   startTime: string;
   endTime: string;
   durationMinutes: number;
+  scheduledDate?: string;
 }
 
 export interface WorkoutPreviewState {
@@ -98,4 +102,7 @@ export interface AcceptedWorkout {
   startTime: string;
   endTime: string;
   workout: GeneratedWorkout;
+  status: WorkoutStatus;
+  scheduledDate?: string | null;
+  rescheduledFrom?: string | null;
 }
