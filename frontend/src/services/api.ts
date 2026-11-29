@@ -249,6 +249,19 @@ export async function updateWorkoutStatus(id: string, status: WorkoutStatus) {
   return fromWorkoutApi(await response.json());
 }
 
+export async function deleteSavedWorkout(id: string): Promise<void> {
+  const token = localStorage.getItem('authToken');
+  const response = await fetch(`${API_BASE_URL}/workouts/${id}/`, {
+    method: 'DELETE',
+    headers: token ? { Authorization: `Token ${token}` } : {},
+  });
+  handleUnauthorized(response, token);
+
+  if (!response.ok) {
+    throw new Error('Failed to delete workout');
+  }
+}
+
 export async function rescheduleWorkout(id: string, slot: AvailableTimeSlot) {
   const token = localStorage.getItem('authToken');
   const response = await fetch(`${API_BASE_URL}/workouts/${id}/reschedule/`, {
