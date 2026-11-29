@@ -222,7 +222,7 @@ export function ScheduleScreen() {
                   </View>
                 ) : (
                   <View pointerEvents="box-none" style={styles.workoutActionRow}>
-                    {(accepted.status === 'scheduled' || accepted.status === 'completed') ? (
+                    {(accepted.status === 'scheduled' || accepted.status === 'completed' || accepted.status === 'missed') ? (
                       <Pressable
                         accessibilityRole="button"
                         onPress={() => setPendingWorkoutDeleteId(accepted.id)}
