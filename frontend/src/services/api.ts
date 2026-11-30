@@ -12,6 +12,31 @@ function handleUnauthorized(response: Response, token: string | null) {
   }
 }
 
+async function apiErrorMessage(response: Response, fallback: string) {
+  try {
+    const data = await response.json() as Record<string, unknown>;
+    const firstValue = Object.values(data)[0];
+    if (typeof firstValue === 'string') return firstValue;
+    if (Array.isArray(firstValue) && typeof firstValue[0] === 'string') return firstValue[0];
+  } catch {
+    // Use the caller's message when the backend does not return JSON.
+  }
+  return fallback;
+}
+
+export async function getAdminStatus(): Promise<boolean> {
+  const token = localStorage.getItem('authToken');
+  if (!token) return false;
+
+  const response = await fetch(`${API_BASE_URL}/is_admin/`, {
+    headers: { Authorization: `Token ${token}` },
+  });
+  handleUnauthorized(response, token);
+  if (response.status === 403) return false;
+  if (!response.ok) throw new Error('Could not verify administrator access.');
+  return true;
+}
+
 export async function getExercises(): Promise<Exercise[]> {
   const token = localStorage.getItem('authToken');
   const response = await fetch(`${API_BASE_URL}/exercises/`, {
@@ -24,6 +49,69 @@ export async function getExercises(): Promise<Exercise[]> {
   }
 
   return response.json() as Promise<Exercise[]>;
+}
+
+export type ExerciseInput = Omit<Exercise, 'id'>;
+
+export async function getAdminExercise(exerciseId: string): Promise<Exercise> {
+  const token = localStorage.getItem('authToken');
+  const response = await fetch(`${API_BASE_URL}/exercise/${encodeURIComponent(exerciseId)}/`, {
+    headers: token ? { Authorization: `Token ${token}` } : {},
+  });
+  handleUnauthorized(response, token);
+  if (!response.ok) {
+    throw new Error(await apiErrorMessage(response, 'Could not load this exercise.'));
+  }
+  return response.json() as Promise<Exercise>;
+}
+
+export async function createExercise(exercise: ExerciseInput): Promise<Exercise> {
+  const token = localStorage.getItem('authToken');
+  const response = await fetch(`${API_BASE_URL}/exercise/`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      ...(token ? { Authorization: `Token ${token}` } : {}),
+    },
+    body: JSON.stringify(exercise),
+  });
+  handleUnauthorized(response, token);
+  if (!response.ok) {
+    throw new Error(await apiErrorMessage(response, 'Could not create exercise.'));
+  }
+  return response.json() as Promise<Exercise>;
+}
+
+export async function updateExercise(
+  exerciseId: string,
+  exercise: ExerciseInput,
+): Promise<Exercise> {
+  const token = localStorage.getItem('authToken');
+  const response = await fetch(`${API_BASE_URL}/exercise/${encodeURIComponent(exerciseId)}/`, {
+    method: 'PATCH',
+    headers: {
+      'Content-Type': 'application/json',
+      ...(token ? { Authorization: `Token ${token}` } : {}),
+    },
+    body: JSON.stringify(exercise),
+  });
+  handleUnauthorized(response, token);
+  if (!response.ok) {
+    throw new Error(await apiErrorMessage(response, 'Could not update exercise.'));
+  }
+  return response.json() as Promise<Exercise>;
+}
+
+export async function deleteExercise(exerciseId: string): Promise<void> {
+  const token = localStorage.getItem('authToken');
+  const response = await fetch(`${API_BASE_URL}/exercise/${encodeURIComponent(exerciseId)}/`, {
+    method: 'DELETE',
+    headers: token ? { Authorization: `Token ${token}` } : {},
+  });
+  handleUnauthorized(response, token);
+  if (!response.ok) {
+    throw new Error(await apiErrorMessage(response, 'Could not delete exercise.'));
+  }
 }
 
 type ScheduleData = Omit<ScheduleActivity, 'id'>;
