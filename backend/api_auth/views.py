@@ -1,6 +1,6 @@
 from django.contrib.auth import authenticate
 from knox.views import LoginView as KnoxLoginView
-from rest_framework.permissions import AllowAny
+from rest_framework.permissions import AllowAny, IsAdminUser
 from rest_framework.views import APIView
 from rest_framework.response import Response
 from rest_framework import status
@@ -8,7 +8,7 @@ from api_auth.serializers import UserSerializer
 
 class LoginView(KnoxLoginView):
     authentication_classes = []
-    permission_classes = [AllowAny]
+    permission_classes = (AllowAny,)
 
     def post(self, request, format=None):
         email = request.data.get("email", "").strip()
@@ -29,7 +29,7 @@ class LoginView(KnoxLoginView):
 
 class UserRegisterView(APIView):
     authentication_classes = []
-    permission_classes = [AllowAny]
+    permission_classes = (AllowAny,)
 
     def post(self, request):
         serializer = UserSerializer(data=request.data)
@@ -43,4 +43,12 @@ class UserRegisterView(APIView):
         return Response(
             serializer.errors,
             status=status.HTTP_400_BAD_REQUEST
+        )
+
+class IsAdminView(APIView):
+    permission_classes = (IsAdminUser,)
+
+    def get(self, request):
+        return Response(
+            status=status.HTTP_200_OK
         )
