@@ -11,7 +11,7 @@ import { getWorkoutExercises } from '@/services/workout-exercises';
 import type { Exercise } from '@/types/exercise';
 
 export default function ExploreScreen() {
-  const { refresh } = useLocalSearchParams<{ refresh?: string }>();
+  const { refresh } = useLocalSearchParams<{ refresh?: string}>();
   const { isAdmin } = useAuth();
   const [exercises, setExercises] = useState<Exercise[]>([]);
   const [loading, setLoading] = useState(true);
@@ -115,11 +115,16 @@ export default function ExploreScreen() {
 
   return (
     <View style={styles.container}>
-      <View style={styles.titleRow}>
-        <View style={styles.titleGroup}>
+      <FlatList
+       contentContainerStyle={styles.listContent}
+       data={filteredExercises}
+       ListHeaderComponent={
+        <View>
+         <View style={styles.titleRow}>
+          <View style={styles.titleGroup}>
           <Text style={styles.title}>Exercise Library</Text>
           <Text style={styles.subtitle}>Exercises loaded from our Django backend</Text>
-        </View>
+         </View>
         {isAdmin ? (
           <Pressable onPress={() => router.push('/exercise/manage' as Href)} style={styles.addButton}>
             <Text style={styles.addButtonText}>Add Exercise</Text>
@@ -145,9 +150,8 @@ export default function ExploreScreen() {
       <FilterButton active={showFavoritesOnly} label={showFavoritesOnly ? '★ Showing Favorites' : '☆ Show Favorites Only'} onPress={() => setShowFavoritesOnly((current) => !current)} />
 
       {error ? <Text style={styles.inlineError}>{error}</Text> : null}
-      <FlatList
-        contentContainerStyle={styles.listContent}
-        data={filteredExercises}
+    </View>
+    }
         keyExtractor={(item) => item.id.toString()}
         ListEmptyComponent={<Text>No exercises found.</Text>}
         renderItem={({ item }) => (
