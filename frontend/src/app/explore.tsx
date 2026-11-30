@@ -116,7 +116,13 @@ useEffect(() => {
 
   return (
     <View style={styles.container}>
-      <Text style={styles.title}>Exercise Library</Text>
+     
+
+<FlatList
+  data={filteredExercises}
+  ListHeaderComponent={
+  <View>
+    <Text style={styles.title}>Exercise Library</Text>
       <Text style={styles.subtitle}>
         Exercises loaded from our Django backend
       </Text>
@@ -194,8 +200,8 @@ useEffect(() => {
   </Text>
 </Pressable>
 
-<FlatList
-  data={filteredExercises}
+  </View>
+} 
         keyExtractor={(item) => item.id.toString()}
         renderItem={({ item }) => (
           <Pressable
