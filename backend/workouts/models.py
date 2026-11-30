@@ -33,6 +33,7 @@ class SavedWorkout(models.Model):
         choices=STATUS_CHOICES,
         default="scheduled",
     )
+    archived = models.BooleanField(default=False)
     rescheduled_from = models.OneToOneField(
         "self",
         on_delete=models.SET_NULL,

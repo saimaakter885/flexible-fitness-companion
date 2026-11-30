@@ -47,12 +47,11 @@ function mergeTimeBlocks(blocks: TimeBlock[]) {
   }, []);
 }
 
-export function findAvailableTimeSlots(
+function getOccupiedBlocks(
   day: Weekday,
-  durationMinutes: number,
   activities: ScheduleActivity[],
   acceptedWorkouts: AcceptedWorkout[],
-): AvailableTimeSlot[] {
+) {
   const activityBlocks = activities
     .filter((activity) => activity.weekdays.includes(day))
     .map((activity) => ({
@@ -65,7 +64,17 @@ export function findAvailableTimeSlots(
       start: timeToMinutes(workout.startTime),
       end: timeToMinutes(workout.endTime),
     }));
-  const occupied = mergeTimeBlocks([...activityBlocks, ...workoutBlocks]);
+
+  return mergeTimeBlocks([...activityBlocks, ...workoutBlocks]);
+}
+
+export function findAvailableTimeSlots(
+  day: Weekday,
+  durationMinutes: number,
+  activities: ScheduleActivity[],
+  acceptedWorkouts: AcceptedWorkout[],
+): AvailableTimeSlot[] {
+  const occupied = getOccupiedBlocks(day, activities, acceptedWorkouts);
   const slots: AvailableTimeSlot[] = [];
   let cursor = WORKOUT_DAY_START_MINUTES;
 
@@ -175,4 +184,38 @@ export function findAvailableSlotsForDate(
   return slots
     .filter((slot) => new Date(`${scheduledDate}T${slot.startTime}:00`) > now)
     .map((slot) => ({ ...slot, scheduledDate }));
+}
+
+export function shiftAvailableSlotLater(
+  slot: AvailableTimeSlot,
+  shiftMinutes: number,
+  activities: ScheduleActivity[],
+  acceptedWorkouts: AcceptedWorkout[],
+): AvailableTimeSlot | null {
+  if (!Number.isFinite(shiftMinutes) || shiftMinutes <= 0) return null;
+
+  const shiftedStart = timeToMinutes(slot.startTime) + shiftMinutes;
+  const shiftedEnd = timeToMinutes(slot.endTime) + shiftMinutes;
+  if (shiftedStart < WORKOUT_DAY_START_MINUTES || shiftedEnd > WORKOUT_DAY_END_MINUTES) {
+    return null;
+  }
+
+  const relevantWorkouts = acceptedWorkouts
+    .filter((workout) =>
+      workout.day === slot.day &&
+      workout.status === 'scheduled' &&
+      (!slot.scheduledDate || !workout.scheduledDate || workout.scheduledDate === slot.scheduledDate)
+    );
+  const overlaps = getOccupiedBlocks(slot.day, activities, relevantWorkouts).some(
+    (block) => shiftedStart < block.end && shiftedEnd > block.start,
+  );
+
+  if (overlaps) return null;
+
+  return {
+    ...slot,
+    startTime: minutesToTime(shiftedStart),
+    endTime: minutesToTime(shiftedEnd),
+    durationMinutes: shiftedEnd - shiftedStart,
+  };
 }

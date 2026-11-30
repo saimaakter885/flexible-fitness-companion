@@ -14,12 +14,29 @@ class SavedWorkoutViewSet(viewsets.ModelViewSet):
     permission_classes = [IsAuthenticated]
 
     def get_queryset(self):
-        return SavedWorkout.objects.filter(
+        workouts = SavedWorkout.objects.filter(
             user=self.request.user
         ).order_by("created_at")
+        if self.action == "list":
+            return workouts.filter(archived=False)
+        return workouts
 
     def perform_create(self, serializer):
         serializer.save(user=self.request.user)
+
+    def destroy(self, request, *args, **kwargs):
+        workout = self.get_object()
+        if workout.status in {"completed", "missed"}:
+            workout.archived = True
+            workout.save(update_fields=["archived"])
+            return Response(status=status.HTTP_204_NO_CONTENT)
+        if workout.status == "scheduled":
+            self.perform_destroy(workout)
+            return Response(status=status.HTTP_204_NO_CONTENT)
+        return Response(
+            {"error": "Unsupported workout status."},
+            status=status.HTTP_400_BAD_REQUEST,
+        )
 
     @action(detail=False, methods=["get", "patch"])
     def goals(self, request):

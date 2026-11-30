@@ -9,7 +9,7 @@ import { formatTime } from '@/utils/schedule';
 
 export default function WorkoutPreviewScreen() {
   const { setSelectedDay } = useSchedule();
-  const { acceptPreview, cancelPreview, isGenerating, moveToNextSlot, preview, regenerate } = useWorkout();
+  const { acceptPreview, cancelPreview, canShiftPreviewLater, isGenerating, moveToNextSlot, preview, regenerate, shiftPreviewLater } = useWorkout();
   const [message, setMessage] = useState('');
   const [isSaving, setIsSaving] = useState(false);
 
@@ -69,6 +69,10 @@ export default function WorkoutPreviewScreen() {
       <Pressable onPress={handleAccept} disabled={isSaving || isGenerating} style={[styles.primaryButton, (isSaving || isGenerating) && styles.disabled]}>
         <Text style={styles.primaryText}>{isSaving ? 'Saving...' : 'Keep Workout'}</Text></Pressable>
       <View style={styles.actionGrid}>
+        <Action disabled={isSaving || isGenerating || !canShiftPreviewLater} label="10 min later →" onPress={() => {
+          const result = shiftPreviewLater();
+          setMessage(result.success ? 'Moved workout 10 minutes later.' : result.message);
+        }} />
         <Action disabled={isSaving || isGenerating} label="Next Available Time" onPress={() => {
           const result = moveToNextSlot();
           setMessage(result.success ? 'Moved to the next available opening.' : result.message);

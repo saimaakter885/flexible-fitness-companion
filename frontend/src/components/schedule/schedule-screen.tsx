@@ -8,8 +8,9 @@ import { formatTime, sortActivitiesByStartTime } from '@/utils/schedule';
 
 export function ScheduleScreen() {
   const { activities, deleteActivity, selectedDay, setSelectedDay } = useSchedule();
-  const { acceptedWorkouts, preview, setGenerationDay } = useWorkout();
+  const { acceptedWorkouts, deleteAcceptedWorkout, preview, setGenerationDay } = useWorkout();
   const [pendingDeleteId, setPendingDeleteId] = useState<string | null>(null);
+  const [pendingWorkoutDeleteId, setPendingWorkoutDeleteId] = useState<string | null>(null);
   const selectedActivities = sortActivitiesByStartTime(
     activities.filter((activity) => activity.weekdays.includes(selectedDay)),
   );
@@ -29,6 +30,21 @@ export function ScheduleScreen() {
   const previewForDay = preview?.slot.day === selectedDay ? preview : null;
   const selectedItemCount = selectedActivities.length + selectedWorkouts.length;
   const scheduleIsEmpty = activities.length === 0 && acceptedWorkouts.length === 0;
+
+  async function removeWorkout(id: string) {
+    try {
+      await deleteAcceptedWorkout(id);
+      return true;
+    } catch (error) {
+      console.error('Failed to delete workout:', error);
+      if (Platform.OS === 'web') {
+        window.alert('Could not delete workout. Please try again.');
+      } else {
+        Alert.alert('Error', 'Could not delete workout. Please try again.');
+      }
+      return false;
+    }
+  }
 
   return (
     <ScrollView
@@ -152,34 +168,77 @@ export function ScheduleScreen() {
             </View>
           ))}
           {selectedWorkouts.map((accepted) => (
-            <Pressable
-              accessibilityRole="button"
-              key={accepted.id}
-              onPress={() => router.push(`/workout/details/${accepted.id}` as Href)}
-              style={styles.activityCard}>
-              <View style={[
+            <View key={accepted.id} style={styles.activityCard}>
+              <Pressable
+                accessibilityLabel={`View details for ${accepted.workout.name}`}
+                accessibilityRole="button"
+                disabled={pendingWorkoutDeleteId === accepted.id}
+                onPress={() => router.push(`/workout/details/${accepted.id}` as Href)}
+                style={styles.workoutCardPressTarget}
+              />
+              <View pointerEvents="none" style={[
                 styles.timeRail,
                 styles.workoutRail,
                 accepted.status === 'scheduled' && styles.scheduledRail,
                 accepted.status === 'missed' && styles.missedRail,
               ]} />
-              <View style={styles.activityDetails}>
-                <Text style={[
-                  styles.acceptedLabel,
-                  accepted.status === 'scheduled' && styles.scheduledStatus,
-                  accepted.status === 'completed' && styles.completedStatus,
-                  accepted.status === 'missed' && styles.missedStatus,
-                ]}>
-                  WORKOUT · {accepted.status.toUpperCase()}
-                </Text>
-                <Text style={styles.activityName}>{accepted.workout.name}</Text>
-                <Text style={styles.activityTime}>
-                  {accepted.scheduledDate ? `${accepted.scheduledDate} · ` : ''}
-                  {formatTime(accepted.startTime)} – {formatTime(accepted.endTime)}
-                </Text>
-                <Text style={styles.viewDetails}>View workout details →</Text>
+              <View pointerEvents="box-none" style={styles.activityDetails}>
+                <View pointerEvents="none">
+                  <Text style={[
+                    styles.acceptedLabel,
+                    accepted.status === 'scheduled' && styles.scheduledStatus,
+                    accepted.status === 'completed' && styles.completedStatus,
+                    accepted.status === 'missed' && styles.missedStatus,
+                  ]}>
+                    WORKOUT · {accepted.status.toUpperCase()}
+                  </Text>
+                  <Text style={styles.activityName}>{accepted.workout.name}</Text>
+                  <Text style={styles.activityTime}>
+                    {accepted.scheduledDate ? `${accepted.scheduledDate} · ` : ''}
+                    {formatTime(accepted.startTime)} – {formatTime(accepted.endTime)}
+                  </Text>
+                </View>
+                {pendingWorkoutDeleteId === accepted.id ? (
+                  <View style={styles.confirmation}>
+                    <Text style={styles.confirmationText}>
+                      Delete this workout?
+                    </Text>
+                    <View style={styles.actionRow}>
+                      <Pressable
+                        style={styles.cancelButton}
+                        onPress={() => setPendingWorkoutDeleteId(null)}>
+                        <Text style={styles.cancelButtonText}>Cancel</Text>
+                      </Pressable>
+                      <Pressable
+                        style={styles.deleteConfirmButton}
+                        onPress={async () => {
+                          if (await removeWorkout(accepted.id)) {
+                            setPendingWorkoutDeleteId(null);
+                          }
+                        }}>
+                        <Text style={styles.deleteConfirmText}>Delete</Text>
+                      </Pressable>
+                    </View>
+                  </View>
+                ) : (
+                  <View pointerEvents="box-none" style={styles.workoutActionRow}>
+                    {(accepted.status === 'scheduled' || accepted.status === 'completed' || accepted.status === 'missed') ? (
+                      <Pressable
+                        accessibilityRole="button"
+                        onPress={() => setPendingWorkoutDeleteId(accepted.id)}
+                        style={styles.deleteButton}>
+                        <Text style={styles.deleteButtonText}>Delete</Text>
+                      </Pressable>
+                    ) : null}
+                    <Pressable
+                      accessibilityRole="button"
+                      onPress={() => router.push(`/workout/details/${accepted.id}` as Href)}>
+                      <Text style={styles.viewDetails}>View workout details →</Text>
+                    </Pressable>
+                  </View>
+                )}
               </View>
-            </Pressable>
+            </View>
           ))}
         </View>
       )}
@@ -261,6 +320,7 @@ const styles = StyleSheet.create({
   activityCard: {
     backgroundColor: '#fff', borderRadius: 14, flexDirection: 'row', minHeight: 76, overflow: 'hidden',
   },
+  workoutCardPressTarget: { bottom: 0, left: 0, position: 'absolute', right: 0, top: 0 },
   timeRail: { backgroundColor: '#4f8bc9', width: 5 },
   activityDetails: { flex: 1, justifyContent: 'center', paddingHorizontal: 16, paddingVertical: 14 },
   activityName: { color: '#17212b', fontSize: 17, fontWeight: '700' },
@@ -293,7 +353,8 @@ const styles = StyleSheet.create({
   missedStatus: { color: '#bd3b3b' },
   scheduledRail: { backgroundColor: '#2563a6' },
   missedRail: { backgroundColor: '#bd3b3b' },
-  viewDetails: { color: '#2563a6', fontSize: 13, fontWeight: '700', marginTop: 9 },
+  workoutActionRow: { alignItems: 'center', flexDirection: 'row', gap: 10, marginTop: 12 },
+  viewDetails: { color: '#2563a6', fontSize: 13, fontWeight: '700' },
   previewCard: {
     backgroundColor: '#fff7e6', borderColor: '#f2b84b', borderRadius: 14, borderStyle: 'dashed',
     borderWidth: 2, marginTop: 14, padding: 17,

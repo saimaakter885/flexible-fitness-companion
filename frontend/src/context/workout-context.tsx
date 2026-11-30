@@ -11,8 +11,8 @@ import type {
   WorkoutStatus,
 } from '@/types/workout';
 import { generateWorkout } from '@/utils/workout-generator';
-import { findAvailableSlotsForDate, getNextScheduledDate, prioritizeSlotsForPeriod, TIME_PERIODS } from '@/utils/workout-scheduling';
-import { getSavedWorkouts, createSavedWorkout, updateWorkoutStatus, rescheduleWorkout} from '@/services/api';
+import { findAvailableSlotsForDate, getNextScheduledDate, prioritizeSlotsForPeriod, shiftAvailableSlotLater, TIME_PERIODS } from '@/utils/workout-scheduling';
+import { getSavedWorkouts, createSavedWorkout, deleteSavedWorkout, updateWorkoutStatus, rescheduleWorkout} from '@/services/api';
 import { useAuth } from '@/context/auth-context';
 
 const DEFAULT_PREFERENCES: WorkoutPreferences = {
@@ -29,6 +29,7 @@ type GenerationResult = { success: true } | { success: false; message: string };
 
 interface WorkoutContextValue {
   acceptedWorkouts: AcceptedWorkout[];
+  canShiftPreviewLater: boolean;
   cancelPreview: () => void;
   acceptPreview: () => Promise<AcceptedWorkout | null>;
   generate: (day: Weekday, nextPreferences?: WorkoutPreferences) => Promise<GenerationResult>;
@@ -40,7 +41,9 @@ interface WorkoutContextValue {
   regenerate: () => Promise<GenerationResult>;
   setGenerationDay: (day: Weekday) => void;
   setPreferences: (preferences: WorkoutPreferences) => void;
+  shiftPreviewLater: () => GenerationResult;
   changeWorkoutStatus: (id: string, status: WorkoutStatus) => Promise<void>;
+  deleteAcceptedWorkout: (id: string) => Promise<void>;
   rescheduleMissedWorkout: (id: string, slot: AvailableTimeSlot) => Promise<AcceptedWorkout>;
 }
 
@@ -179,6 +182,16 @@ export function WorkoutProvider({ children }: PropsWithChildren) {
     return { success: true };
   }
 
+  function shiftPreviewLater(): GenerationResult {
+    if (!preview) return { success: false, message: 'There is no workout preview to move.' };
+    const shiftedSlot = shiftAvailableSlotLater(preview.slot, 10, activities, acceptedWorkouts);
+    if (!shiftedSlot) {
+      return { success: false, message: 'This workout cannot move another 10 minutes without a schedule conflict.' };
+    }
+    setPreview((current) => current ? { ...current, slot: shiftedSlot } : null);
+    return { success: true };
+  }
+
   async function acceptPreview() {
     if (!preview) return null;
     const accepted = await createSavedWorkout({
@@ -203,6 +216,11 @@ export function WorkoutProvider({ children }: PropsWithChildren) {
     );
   }
 
+  async function deleteAcceptedWorkout(id: string) {
+    await deleteSavedWorkout(id);
+    setAcceptedWorkouts((current) => current.filter((workout) => workout.id !== id));
+  }
+
   async function rescheduleMissedWorkout(id: string, slot: AvailableTimeSlot) {
     const original = acceptedWorkouts.find((workout) => workout.id === id);
 
@@ -221,7 +239,11 @@ export function WorkoutProvider({ children }: PropsWithChildren) {
   const value = useMemo<WorkoutContextValue>(() => ({
     acceptedWorkouts,
     acceptPreview,
+    canShiftPreviewLater: preview
+      ? shiftAvailableSlotLater(preview.slot, 10, activities, acceptedWorkouts) !== null
+      : false,
     changeWorkoutStatus,
+    deleteAcceptedWorkout,
     rescheduleMissedWorkout,
     cancelPreview: () => setPreview(null),
     generate,
@@ -233,6 +255,7 @@ export function WorkoutProvider({ children }: PropsWithChildren) {
     regenerate,
     setGenerationDay,
     setPreferences,
+    shiftPreviewLater,
   // Functions intentionally close over the latest schedule and workout state.
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }), [acceptedWorkouts, activities, exercises, generationDay, isGenerating, preferences, preview]);
