@@ -3,31 +3,82 @@ Mobile fitness app for busy students. It finds free time from the user’s sched
 
 The project uses Django for the backend, PostgreSQL for the database, and React Native with Expo for the frontend.
 
-## Changes made and Updates
-### Backend
-- Connected PostgreSQL with Django using Docker.
-- Imported exercises into PostgreSQL.
-- Created the Exercise model to store exercise info.
-- Created an API to get exercises from the database.
-- Added CORS support for frontend and backend communication.
+## Features and Functionality
+- User registration and login.
+- Personal schedule management.
+- Adding, editing, and deleting schedule activities.
+- Exercise library with 871 exercises.
+- Exercise search, filtering, details, and favorites.
+- Personalized workout generation.
+- Available workout time calculation.
+- Workout saving and deletion.
+- Workout completion and missed workout tracking.
+- Missed workout rescheduling.
+- Weekly fitness goals and progress tracking.
+- Administrator access to add, edit, and delete exercises.
 
-### Frontend
-- Connected the React Native frontend with the Django Exercise API.
-- Added Exercise Library and Exercise Details screens to display data from the backend.
+## Technology Stack
+| Component | Technology |
+|---|---|
+| Frontend | React Native, Expo, TypeScript |
+| Backend | Python, Django, Django REST Framework |
+| Database | PostgreSQL |
+| Authentication | Django REST Knox |
+| Database Operations | Django ORM |
+| Containerization | Docker, Docker Compose |
+| Version Control | Git, GitHub |
+| Project Management | Jira |
 
-## 1. Run the Backend and Database
+The project follows a three-tier architecture with a monolithic backend. The frontend communicates with the backend through REST APIs using JSON. Django ORM handles database operations.
+
+## Prerequisites
+Make sure the following software is installed:
+
+- Git
+- Docker Desktop with Docker Compose
+- Node.js (LTS version compatible with the project)
+- npm
+- A web browser such as Google Chrome or Microsoft Edge
+
+Download links:
+
+- Git: https://git-scm.com/downloads
+- Docker Desktop: https://www.docker.com/products/docker-desktop/
+- Node.js: https://nodejs.org/
+
+Make sure Docker Desktop is running before starting the backend.
+
+Python, Django, and PostgreSQL do not need to be installed separately because the backend and database run inside Docker containers.
+
+## 1. Clone the Repository
+
+Open a terminal and run:
+
+```powershell
+git clone https://github.com/saimaakter885/flexible-fitness-companion.git
+```
+Go to the project folder:
+
+```powershell
+cd flexible-fitness-companion
+```
+
+## 2. Run the Backend and Database
+
 Make sure Docker Desktop is running.
-Open the terminal in the project root.
-Go to the backend folder:
+
+Open a terminal in the project root and go to the backend folder:
 
 ```powershell
 cd backend
 ```
-Build and start Django and PostgreSQL:
+
+Build and start the Docker containers:
 
 ```powershell
 docker compose up -d --build
 ```
+
 Check the running containers:
 
 ```powershell
@@ -43,101 +94,246 @@ Check the Django configuration:
 ```powershell
 docker compose exec web python manage.py check
 ```
+The expected result is:
+
+```text
+System check identified no issues (0 silenced).
+```
 The backend runs at:
+
 http://localhost:8000/
 
-## 2. Exercise Database
-The prepared dataset is stored in:
+## 3. Import the Exercise Dataset
+
+The prepared exercise dataset is stored in:
 
 ```text
 data/exercises_prepared.json
 ```
-### Import Exercise Data
-The import command is located in:
+The Django import command is located in:
 
 ```text
 backend/exercises/management/commands/import_exercises.py
 ```
-When you clone the repository and create a new PostgreSQL database, you need to import the exercise dataset.
-
-After starting Docker and applying database migrations, run the following command from the `backend` folder:
+After starting the Docker containers and applying database migrations, run the following command from the backend folder:
 
 ```powershell
 docker compose exec web python manage.py import_exercises
 ```
-After importing the dataset into an empty database, the terminal should display:
+
+When importing into an empty database, the expected result is:
 
 ```text
 Imported 871 new exercises.
 Total exercises in database: 871
 ```
-If all 871 exercises already exist, it should display:
+If all exercises already exist in the database, the expected result is:
 
 ```text
 Imported 0 new exercises.
 Total exercises in database: 871
 ```
-## 3. Exercise API
-After starting the backend and importing the data, open:
 
-http://localhost:8000/api/exercises/
-
-This API returns exercise information from PostgreSQL in JSON format.
+The exercise dataset must be imported when setting up a new database.
 
 ## 4. Run the Frontend
-Keep the backend and PostgreSQL containers running.
-Open another terminal in the project root.
+Keep the backend and database containers running.
+Open a new terminal in the project root.
 Go to the frontend folder:
 
 ```powershell
 cd frontend
 ```
-
-Install dependencies:
+Install the frontend dependencies:
 
 ```powershell
 npm install
 ```
-
-Start Expo:
+Start the Expo web application:
 
 ```powershell
 npx expo start --web
 ```
-
-Expo will display the local frontend URL in the terminal. In our development setup, it runs at:
+The default frontend URL is:
 
 http://localhost:8081/
+
+## 5. User Registration and Login
+
+create a new account using:
+- Full name
+- Email address
+- Password
+- Confirm password
+After registration, log in using the registered email address and password.
+
+## 6. Using the Application
+### Personal Schedule
+
+- Open My Schedule.
+- Add activities with their names, days, start times, and end times.
+- Edit or delete existing activities when needed.
+
+### Exercise Library
 
 Open the Exercise Library:
 
 http://localhost:8081/explore
 
-Both the frontend and backend must be running to load exercises.
+Users can browse exercises, search by name, filter exercises, view exercise details, and manage favorites.
 
-## 5. Frontend and Backend Integration
-The frontend API service is located in:
+### Workout Generation
 
-```text
-frontend/src/services/api.ts
-```
-The Exercise Library screen is located in:
+- Open My Schedule and select a day.
+- Open the workout generation feature.
+- Select workout duration, preferred time, fitness goal, experience level, location, equipment, and muscle focus.
+- Generate a personalized workout.
+- Review the workout and suggested time.
+- Keep the workout or change the suggested plan or time.
 
-```text
-frontend/src/app/explore.tsx
-```
-When a user selects an exercise, the app opens:
+Select a day with enough available time to generate a workout.
 
-```text
-frontend/src/app/exercise/[id].tsx
-```
-added CORS configuration in Django so the frontend running on port 8081 can communicate with the backend running on port 8000.
+### Workout Management
 
-## 6. Creating admin account
-Execute the following:
+Saved workouts appear in the personal schedule. 
+Users can open workout details and mark workouts as completed or missed.
+Missed workouts can be rescheduled when another available time is found.
+
+### Fitness Goals and Progress
+
+Open My Progress from the schedule screen.
+Users can set weekly workout and duration goals and view:
+- Weekly workout progress.
+- Weekly workout minutes.
+- Completed workouts.
+- Missed workouts.
+- Scheduled workouts.
+- Total workout minutes.
+- Workout completion rate.
+
+## 7. Creating an Administrator Account
+Administrator accounts have additional access to manage the Exercise Library.
+Open a terminal in the backend folder while Docker is running.
+Run:
 
 ```powershell
 docker compose exec web python manage.py createsuperuser
 ```
+Follow the instructions displayed in the terminal.
 
-Follow the instructions, noting that the username and email should be the same.
+Use the same email address for both the username and email fields.
+
+For example:
+```text
+Username: james.wilson@example.com
+Email address: james.wilson@example.com
+```
+Create a password when prompted.
+After creating the administrator account, log in to the frontend using the administrator email address and password.
+Open the Exercise Library.
+Administrators can:
+
+- Add new exercises.
+- Edit existing exercises.
+- Delete exercises.
+
+Regular users do not have access to these administrator controls.
+
+## 8. Software Testing
+### Backend Tests
+
+From the backend folder, run:
+
+```powershell
+docker compose exec web python manage.py test
+```
+
+The automated backend tests should complete successfully and display `OK`.
+
+Check the Django configuration:
+
+```powershell
+docker compose exec web python manage.py check
+```
+
+Check for missing database migrations:
+
+```powershell
+docker compose exec web python manage.py makemigrations --check --dry-run
+```
+The expected result is:
+
+```text
+No changes detected
+```
+
+### Frontend TypeScript Check
+
+Open a terminal in the frontend folder after installing dependencies.
+Run:
+
+```powershell
+npx tsc --noEmit
+```
+If the command finishes without displaying errors, the TypeScript check passed.
+
+For Windows PowerShell execution policy issues, use:
+
+```powershell
+npx.cmd tsc --noEmit
+```
+
+## 9. Troubleshooting
+### Docker is not running
+Open Docker Desktop and wait until the Docker engine starts.
+
+From the backend folder, run:
+
+```powershell
+docker compose up -d --build
+```
+
+### Backend is not responding
+
+Check the containers:
+
+```powershell
+docker compose ps
+```
+
+Check the backend logs:
+
+```powershell
+docker compose logs web
+```
+Make sure the backend is running on port 8000.
+
+### Database connection error
+
+Wait until PostgreSQL finishes starting, then run:
+
+```powershell
+docker compose exec web python manage.py migrate
+```
+
+### Exercise Library is empty
+
+Make sure the user is logged in.
+Make sure the exercise dataset has been imported:
+
+```powershell
+docker compose exec web python manage.py import_exercises
+```
+
+### Frontend cannot connect to the backend
+Make sure both the frontend and backend are running.
+The backend should be available on port 8000 and the frontend on port 8081.
+Check that these ports are not being used by another application.
+
+### Authentication or session expired
+Log in again using the registered email address and password.
+Authentication tokens can expire after inactivity.
+
+### No available workout time
+Select another day, reduce the workout duration, or check the existing schedule activities and saved workouts.
+The system only generates workouts when a suitable available time is found.
