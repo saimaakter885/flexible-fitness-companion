@@ -145,14 +145,23 @@ Go to the frontend folder:
 cd frontend
 ```
 Install the frontend dependencies:
+```bash
+npm install
+```
+For Windows PowerShell, use:
 
 ```powershell
-npm install
+npm.cmd install
 ```
 Start the Expo web application:
 
-```powershell
+```bash
 npx expo start --web
+```
+For Windows PowerShell, use:
+
+```powershell
+npx.cmd expo start --web
 ```
 The default frontend URL is:
 
